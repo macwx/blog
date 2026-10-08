@@ -1,18 +1,23 @@
 <template>
-  <div v-show="chooseEmoji" class="emoji-wrapper">
+  <!-- 未展开时不渲染任何 DOM（v-if 而非 v-show），避免表情图提前下载。
+       原实现用 v-show：容器只是 display:none，68 个 <v-img> 仍会被创建并立刻发起请求，
+       导致首页加载时凭空多出 68 个表情图片请求。 -->
+  <div v-if="chooseEmoji" class="emoji-wrapper">
     <span
       class="emoji-item"
       v-for="(value, key, index) of emojiList"
       :key="index"
       @click="addEmoji(key)"
     >
-      <v-img
-        :lazy-src="value"
+      <img
         :src="value"
         :title="key"
+        :alt="key"
         class="emoji"
         width="24"
         height="24"
+        loading="lazy"
+        decoding="async"
       />
     </span>
   </div>

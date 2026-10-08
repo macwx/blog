@@ -205,7 +205,8 @@ const cover = computed(() => {
     });
   }
   if (!c) {
-    c = "https://clawdchat.cn/f/JFCuth.png";
+    // 原 https://clawdchat.cn/f/JFCuth.png 返回 1×1 占位像素，改用官方 logo
+    c = "https://clawdchat.cn/logo.png";
   }
   return "background: url(" + c + ") center center / cover no-repeat";
 });

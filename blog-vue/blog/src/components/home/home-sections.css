@@ -1,0 +1,366 @@
+/* ------------------------------------------------------------------
+   首页改版新增模块样式（由 views/home/Home.vue 引入，全局生效）
+   设计基调：描边 + 留白。颜色只用在"点"上（竖线、当年柱、链接），
+   不再用大面积低饱和浅色块来做层级区分。
+   ------------------------------------------------------------------ */
+
+:root {
+  --hs-title: #3d4a5c;
+  --hs-body: #4c4948;
+  --hs-sub: #6b7787;
+  --hs-meta: #8a8a8a;
+  --hs-line: #eef0f4;
+  --hs-border: #e8eaf0;
+  --hs-thumb: #eef0f3;
+  --hs-surface: #ffffff;
+  --hs-accent: #49b1f5;
+  --hs-accent-ink: #2f96dc;
+  --hs-quote: #bcdcf7;
+  --hs-bar-idle: #dde2ec;
+  --hs-accent-tint: rgba(73, 177, 245, 0.06);
+}
+
+/* ---------- 深色主题兜底 ---------- */
+.v-theme--dark {
+  --hs-title: rgba(255, 255, 255, 0.87);
+  --hs-body: rgba(255, 255, 255, 0.75);
+  --hs-sub: rgba(255, 255, 255, 0.6);
+  --hs-meta: rgba(255, 255, 255, 0.45);
+  --hs-line: rgba(255, 255, 255, 0.09);
+  --hs-border: rgba(255, 255, 255, 0.14);
+  --hs-thumb: rgba(255, 255, 255, 0.06);
+  --hs-surface: rgba(255, 255, 255, 0.02);
+  --hs-bar-idle: rgba(255, 255, 255, 0.18);
+}
+
+/* ================= 通用卡头 ================= */
+.hs-card {
+  padding: 14px 18px 16px;
+}
+
+.hs-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hs-title);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--hs-line);
+}
+
+.hs-head .hs-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--hs-meta);
+}
+
+.hs-head .hs-more {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--hs-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hs-head .hs-more:hover {
+  color: var(--hs-accent-ink);
+}
+
+/* ================= 1. 数据概览条 ================= */
+.hs-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 4px 0;
+}
+
+.hs-stat {
+  display: block;
+  text-align: center;
+  padding: 4px 6px;
+  border-right: 1px solid var(--hs-line);
+  text-decoration: none;
+  cursor: default;
+}
+
+.hs-stat:last-child {
+  border-right: 0;
+}
+
+.hs-stat b {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--hs-title);
+  transition: color 0.2s;
+}
+
+.hs-stat span {
+  font-size: 12px;
+  color: var(--hs-meta);
+}
+
+a.hs-stat {
+  cursor: pointer;
+}
+
+a.hs-stat:hover b {
+  color: var(--hs-accent);
+}
+
+@media (max-width: 600px) {
+  .hs-stats {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 12px;
+  }
+
+  .hs-stat:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .hs-stat b {
+    font-size: 19px;
+  }
+}
+
+/* ================= 2. 说说引语卡 ================= */
+.hs-talks {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 12px;
+}
+
+.hs-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 148px;
+  padding: 12px 14px;
+  background: var(--hs-surface);
+  border: 1px solid var(--hs-border);
+  border-left: 3px solid var(--hs-bar-idle);
+  border-radius: 0 8px 8px 0;
+  transition: border-color 0.2s;
+}
+
+.hs-talk.is-lead {
+  border-left-color: var(--hs-accent);
+}
+
+.hs-talk .hs-qm {
+  font: 20px/1 Georgia, "Songti SC", serif;
+  color: var(--hs-quote);
+  user-select: none;
+}
+
+.hs-talk .hs-txt {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--hs-body);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.hs-talk.is-lead .hs-txt {
+  font-size: 14px;
+  -webkit-line-clamp: 6;
+}
+
+.hs-talk .hs-ft {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--hs-meta);
+}
+
+.hs-talk .hs-ft a {
+  color: var(--hs-accent);
+  text-decoration: none;
+}
+
+.hs-talk .hs-ft a:hover {
+  color: var(--hs-accent-ink);
+}
+
+@media (max-width: 760px) {
+  .hs-talks {
+    grid-template-columns: 1fr;
+  }
+
+  .hs-talk {
+    min-height: 0;
+  }
+}
+
+/* 说说滚动条（复用 components/Swiper.vue） */
+.hs-card .hs-roll {
+  margin-top: 10px;
+  border-top: 1px dashed var(--hs-line);
+}
+
+.hs-card .hs-roll .swiper-container {
+  margin-top: 6px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.v-theme--dark .hs-card .hs-roll .swiper-container .v-icon {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* ================= 3. 技术雷达 ================= */
+.hs-radar-item {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--hs-line);
+}
+
+.hs-radar-item:last-child {
+  border-bottom: 0;
+}
+
+.hs-radar-item .hs-idx {
+  flex: none;
+  width: 16px;
+  font-size: 13.5px;
+  color: var(--hs-meta);
+  opacity: 0.6;
+}
+
+.hs-radar-item .hs-rr {
+  min-width: 0;
+  flex: 1;
+}
+
+.hs-radar-item .hs-tt {
+  display: block;
+  font-size: 13.5px;
+  color: var(--hs-title);
+  text-decoration: none;
+  line-height: 1.5;
+}
+
+.hs-radar-item .hs-tt:hover {
+  color: var(--hs-accent);
+}
+
+.hs-radar-item .hs-ds {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--hs-sub);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+/* ================= 4. 写作轨迹 ================= */
+.hs-years {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 124px;
+  padding: 0 2px;
+}
+
+.hs-year {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-year .hs-n {
+  min-height: 14px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--hs-meta);
+}
+
+.hs-year .hs-bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--hs-bar-idle);
+  transition: background-color 0.2s;
+}
+
+.hs-year.is-now .hs-bar {
+  background: var(--hs-accent);
+}
+
+.hs-year .hs-y {
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--hs-sub);
+}
+
+.hs-year.is-now .hs-y {
+  color: var(--hs-accent);
+  font-weight: 600;
+}
+
+.hs-cap {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--hs-sub);
+}
+
+/* ================= 5. 相册精选 ================= */
+.hs-album {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.hs-album a {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--hs-thumb);
+}
+
+.hs-album img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.hs-album a:hover img {
+  transform: scale(1.06);
+}
+
+@media (max-width: 600px) {
+  .hs-album {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ================= 9. 订阅入口 ================= */
+.hs-rss-url {
+  font-size: 12px;
+  color: var(--hs-accent);
+  word-break: break-all;
+}
+
+.hs-rss-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--hs-meta);
+  line-height: 1.6;
+}

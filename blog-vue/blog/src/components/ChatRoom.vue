@@ -94,11 +94,11 @@
       </div>
       <!-- 输入框 -->
       <div class="footer">
-        <!-- 表情框 -->
-        <div class="emoji-box" v-show="isEmoji">
+        <!-- 表情框：用 v-if 而非 v-show，点击表情按钮时才创建 DOM 并下载图片 -->
+        <div class="emoji-box" v-if="isEmoji">
           <Emoji :chooseEmoji="true" @addEmoji="addEmoji" />
         </div>
-        <div class="emoji-border" v-show="isEmoji" />
+        <div class="emoji-border" v-if="isEmoji" />
         <!-- 切换输入方式 -->
         <v-icon
           v-show="!isVoice"

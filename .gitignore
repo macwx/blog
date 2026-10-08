@@ -4,6 +4,7 @@ node_modules
 .mimocode/
 
 blog-vue/blog/dist
+blog-vue/admin/dist
 
 # Spring Boot 配置文件（含数据库密码等敏感信息）
 blog-springboot/src/main/resources/application-prod.yml
