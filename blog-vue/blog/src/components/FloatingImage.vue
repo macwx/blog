@@ -1,19 +1,35 @@
 <template>
-  <div id="floating-image" ref="floatingImage">
-    <img src="https://macwoss.oss-cn-beijing.aliyuncs.com/config/83c25cbf0399ab91f569d6fa13af6662.png" alt="Floating Image" id="floating-img" />
+  <div id="floating-image" v-if="advertImg && !dismissed">
+    <a
+      v-if="advertUrl"
+      :href="advertUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img :src="advertImg" alt="广告" id="floating-img" />
+    </a>
+    <img v-else :src="advertImg" alt="广告" id="floating-img" />
     <span id="close-btn" @click="closeImage">❌</span>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useBlogStore } from "@/store";
 
-const floatingImage = ref(null);
+const store = useBlogStore();
+
+const config = computed(() => store.blogInfo.websiteConfig || {});
+const advertImg = computed(() => config.value.advertImg);
+const advertUrl = computed(() => config.value.advertUrl || "");
+// 同一会话内关闭后不再弹出；广告图片更换后视为新广告重新展示
+const dismissed = ref(
+  sessionStorage.getItem(`advertDismissed:${advertImg.value}`) === "1"
+);
 
 function closeImage() {
-  if (floatingImage.value) {
-    floatingImage.value.style.display = "none";
-  }
+  dismissed.value = true;
+  sessionStorage.setItem(`advertDismissed:${advertImg.value}`, "1");
 }
 </script>
 

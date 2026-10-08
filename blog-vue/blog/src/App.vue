@@ -1,6 +1,8 @@
 <template>
   <v-app id="app">
-    <FloatingImage />
+    <FloatingImage
+      v-if="blogInfo.websiteConfig && blogInfo.websiteConfig.isAdvert === 1"
+    />
     <TopNavBar />
     <SideNavBar />
     <v-main>

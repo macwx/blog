@@ -279,6 +279,35 @@
               <el-radio :label="1">开启</el-radio>
             </el-radio-group>
           </el-form-item>
+          <el-form-item label="悬浮广告状态">
+            <el-radio-group v-model="websiteConfigForm.isAdvert">
+              <el-radio :label="0">关闭</el-radio>
+              <el-radio :label="1">开启</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="广告图片" v-show="websiteConfigForm.isAdvert == 1">
+            <el-upload
+              class="avatar-uploader"
+              action="/api/admin/config/images"
+              :show-file-list="false"
+              :on-success="handleAdvertImgSuccess"
+            >
+              <img
+                v-if="websiteConfigForm.advertImg"
+                :src="websiteConfigForm.advertImg"
+                class="avatar"
+              />
+              <i v-else class="el-icon-plus avatar-uploader-icon" />
+            </el-upload>
+          </el-form-item>
+          <el-form-item label="广告链接" v-show="websiteConfigForm.isAdvert == 1">
+            <el-input
+              v-model="websiteConfigForm.advertUrl"
+              placeholder="点击广告跳转的链接，留空则不跳转"
+              size="small"
+              style="width:400px"
+            />
+          </el-form-item>
           <el-button
             type="primary"
             size="medium"
@@ -326,7 +355,10 @@ export default {
         isMusicPlayer: 1,
         isEmailNotice: 1,
         isCommentReview: 0,
-        isMessageReview: 0
+        isMessageReview: 0,
+        isAdvert: 0,
+        advertImg: "",
+        advertUrl: ""
       },
       activeName: "info"
     };
@@ -370,6 +402,9 @@ export default {
     },
     handleAlipaySuccess(response) {
       this.websiteConfigForm.alipayQRCode = response.data;
+    },
+    handleAdvertImgSuccess(response) {
+      this.websiteConfigForm.advertImg = response.data;
     },
     updateWebsiteConfig() {
       this.axios

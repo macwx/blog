@@ -172,4 +172,22 @@ public class WebsiteConfigVO {
     @ApiModelProperty(name = "isMusicPlayer", value = "是否开启音乐", required = true, dataType = "Integer")
     private Integer isMusicPlayer;
 
+    /**
+     * 是否开启广告
+     */
+    @ApiModelProperty(name = "isAdvert", value = "是否开启广告", required = true, dataType = "Integer")
+    private Integer isAdvert;
+
+    /**
+     * 广告图片
+     */
+    @ApiModelProperty(name = "advertImg", value = "广告图片", required = true, dataType = "String")
+    private String advertImg;
+
+    /**
+     * 广告跳转链接
+     */
+    @ApiModelProperty(name = "advertUrl", value = "广告跳转链接", required = true, dataType = "String")
+    private String advertUrl;
+
 }
