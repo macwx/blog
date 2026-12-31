@@ -23,10 +23,11 @@ npm run preview    # 本地预览构建产物
 
 ## 接口代理
 
-- 开发环境代理配置在 `vite.config.js` 的 `server.proxy`：
-  - `/api` → 后端地址（默认指向作者线上后端 `http://62.234.32.203:8080`，**本地开发请改为自己的后端**）
-  - `/clawdchat-api` → `https://clawdchat.cn`（聊天功能，可按需移除）
-- 生产环境由 Nginx 将 `/api` 反代到后端（见根 README 部署章节）
+- 开发环境代理配置在 `vite.config.js` 的 `server.proxy`（`preview.proxy` 同规则）：
+  - `/api` 默认代理到 `https://www.macw.cc`（保留 `/api` 前缀，由 Nginx 剥掉）。对接本地后端时需改为 `http://127.0.0.1:8080` 并加 `rewrite: (path) => path.replace(/^\/api/, "")`。
+  - `/clawdchat-api` 代理到 `https://www.macw.cc`（虾聊社区接口转发）。
+- 开发端口默认 `8080`，被占用时 Vite 自动顺延到 `8081`。
+- 生产环境由 Nginx 将 `/api/` 反代到后端 `http://127.0.0.1:8080/`（`proxy_pass` 末尾带 `/` 剥掉前缀），并配置 `try_files $uri $uri/ /index.html;` 支持 history 路由，详见根目录 README 部署章节。
 
 ## 关键依赖版本
 
@@ -41,4 +42,4 @@ npm run preview    # 本地预览构建产物
 | markdown-it | ^14.0.0 |
 | highlight.js | ^11.9.0 |
 
-> 完整依赖列表见 `package.json`；Vue 2 旧版配置见 `package.json.vue2.bak`。
+> 完整依赖列表见 `package.json`；Vue 2 历史配置备份见 `package.json.vue2.bak`。
