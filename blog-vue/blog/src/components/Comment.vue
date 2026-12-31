@@ -156,7 +156,7 @@
             <b>{{ item.replyCount }}</b>
             条回复，
             <span
-              style="color:#00a1d6;cursor:pointer"
+              style="color:var(--accent);cursor:pointer"
               @click="checkReplies(index, item)"
             >
               点击查看
@@ -165,7 +165,7 @@
           <!-- 回复分页 -->
           <div
             class="mb-3"
-            style="font-size:0.75rem;color:#222;display:none"
+            style="font-size:0.75rem;color:var(--muted);display:none"
             :ref="el => { if (el) pagingRefs[index] = el }"
           >
             <span style="padding-right:10px">
@@ -436,105 +436,115 @@ onMounted(() => {
 
 <style scoped>
 .blogger-tag {
-  background: #ffa51e;
-  font-size: 12px;
+  background: var(--accent);
+  font-size: 11px;
   display: inline-block;
-  border-radius: 2px;
-  color: #fff;
-  padding: 0 5px;
+  border-radius: 3px;
+  color: var(--on-accent);
+  padding: 0 6px;
   margin-left: 6px;
 }
 .comment-title {
   display: flex;
   align-items: center;
-  font-size: 1.25rem;
-  font-weight: bold;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
   line-height: 40px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 .comment-title i {
-  font-size: 1.5rem;
-  margin-right: 5px;
+  font-size: 1.4rem;
+  margin-right: 8px;
 }
 .comment-input-wrapper {
-  border: 1px solid #90939950;
-  border-radius: 4px;
-  padding: 10px;
-  margin: 0 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 0 0 16px;
+  background: var(--surface-soft);
 }
 .count {
   padding: 5px;
   line-height: 1.75;
-  font-size: 1.25rem;
-  font-weight: bold;
+  font-size: 18px;
+  color: var(--ink);
+  font-weight: 700;
 }
 .comment-meta {
   margin-left: 0.8rem;
   width: 100%;
-  border-bottom: 1px dashed #f5f5f5;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 .reply-meta {
   margin-left: 0.8rem;
   width: 100%;
+  min-width: 0;
 }
 .comment-user {
   font-size: 14px;
+  color: var(--ink);
   line-height: 1.75;
 }
+.comment-user span {
+  color: var(--ink);
+}
 .comment-user a {
-  color: #1abc9c !important;
+  color: var(--accent) !important;
   font-weight: 500;
   transition: 0.3s all;
 }
 .comment-nickname {
   text-decoration: none;
-  color: #1abc9c !important;
+  color: var(--accent) !important;
   font-weight: 500;
 }
 .comment-info {
   line-height: 1.75;
-  font-size: 0.75rem;
-  color: #b3b3b3;
+  font-size: 12px;
+  color: var(--muted);
 }
 .reply-btn {
   cursor: pointer;
   float: right;
-  color: #ef2f11;
+  color: var(--accent);
 }
 .comment-content {
-  font-size: 0.875rem;
+  font-size: 14px;
+  color: var(--ink-soft);
   line-height: 1.75;
-  padding-top: 0.625rem;
+  margin: 0;
+  padding-top: 0.5rem;
   white-space: pre-line;
   word-wrap: break-word;
-  word-break: break-all;
+  word-break: break-word;
 }
 .comment-avatar {
-  transition: all 0.5s;
-}
-.comment-avatar:hover {
-  transform: rotate(360deg);
+  flex-shrink: 0;
 }
 .like {
   cursor: pointer;
   font-size: 0.875rem;
 }
 .like:hover {
-  color: #eb5055;
+  color: var(--accent);
 }
 .like-active {
   cursor: pointer;
   font-size: 0.875rem;
-  color: #eb5055;
+  color: var(--accent);
 }
 .load-wrapper {
-  margin-top: 10px;
+  margin-top: 16px;
   display: flex;
   justify-content: center;
   align-items: center;
 }
-.load-wrapper button {
-  background-color: #49b1f5;
-  color: #fff;
+.load-wrapper :deep(.v-btn) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line-strong) !important;
 }
 </style>

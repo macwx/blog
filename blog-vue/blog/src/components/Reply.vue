@@ -125,7 +125,8 @@ defineExpose({
 
 <style scoped>
 .reply-input-wrapper {
-  border: 1px solid #90939950;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
   border-radius: 4px;
   padding: 10px;
   margin: 0 0 10px;

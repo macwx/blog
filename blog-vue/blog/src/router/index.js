@@ -4,10 +4,17 @@ const routes = [
   {
     path: "/",
     component: () => import("../views/home/Home.vue"),
+    meta: { title: "首页" },
+  },
+  {
+    path: "/articles",
+    component: () => import("../views/article/Articles.vue"),
+    meta: { title: "全部文章" },
   },
   {
     path: "/articles/:articleId",
     component: () => import("../views/article/Article.vue"),
+    meta: { title: "文章详情", keepTitle: true },
   },
   {
     path: "/archives",
@@ -27,11 +34,12 @@ const routes = [
   {
     path: "/talks/:talkId",
     component: () => import("../views/talk/TalkInfo.vue"),
-    meta: { title: "说说" },
+    meta: { title: "说说详情" },
   },
   {
     path: "/albums/:albumId",
     component: () => import("../views/album/Photo.vue"),
+    meta: { title: "相册照片", keepTitle: true },
   },
   {
     path: "/tags",
@@ -46,15 +54,17 @@ const routes = [
   {
     path: "/categories/:categoryId",
     component: () => import("../views/article/ArticleList.vue"),
+    meta: { title: "分类文章", keepTitle: true },
   },
   {
     path: "/tags/:tagId",
     component: () => import("../views/article/ArticleList.vue"),
+    meta: { title: "标签文章", keepTitle: true },
   },
   {
     path: "/links",
     component: () => import("../views/link/Link.vue"),
-    meta: { title: "友链列表" },
+    meta: { title: "友情链接" },
   },
   {
     path: "/about",
@@ -79,16 +89,30 @@ const routes = [
   {
     path: "/oauth/login/qq",
     component: () => import("../components/OauthLogin.vue"),
+    meta: { title: "登录中" },
   },
   {
     path: "/oauth/login/weibo",
     component: () => import("../components/OauthLogin.vue"),
+    meta: { title: "登录中" },
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    component: () => import("../views/NotFound.vue"),
+    meta: { title: "页面不存在" },
   },
 ];
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (to.hash) {
+      return { el: to.hash, behavior: "smooth", top: 88 };
+    }
+    if (savedPosition) return savedPosition;
+    return { top: 0, behavior: "instant" };
+  },
 });
 
 export default router;

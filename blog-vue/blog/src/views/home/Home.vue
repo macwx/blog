@@ -1,1141 +1,706 @@
 <template>
-  <div>
-    <!-- banner -->
-    <div class="home-banner" :style="cover">
-      <div class="banner-container">
-        <!-- 联系方式 -->
-        <h1 class="blog-title animated zoomIn">
-          {{ store.blogInfo.websiteConfig.websiteName }}
-        </h1>
-        <!-- 一言 -->
-        <div class="blog-intro">
-          {{ obj.output }} <span class="typed-cursor">|</span>
-        </div>
-        <!-- 联系方式 -->
-        <div class="blog-contact">
-          <a
-              v-if="isShowSocial('qq')"
-              class="mr-5 iconfont iconqq"
-              target="_blank"
-              :href="
-              'http://wpa.qq.com/msgrd?v=3&uin=' +
-                store.blogInfo.websiteConfig.qq +
-                '&site=qq&menu=yes'
-            "
-          />
-          <a
-              v-if="isShowSocial('github')"
-              target="_blank"
-              :href="store.blogInfo.websiteConfig.github"
-              class="mr-5 iconfont icongithub"
-          />
-          <a
-              v-if="isShowSocial('gitee')"
-              target="_blank"
-              :href="store.blogInfo.websiteConfig.gitee"
-              class="iconfont icongitee-fill-round"
-          />
-        </div>
-      </div>
-      <!-- 向下滚动 -->
-      <div class="scroll-down" @click="scrollDown">
-        <v-icon color="#fff" class="scroll-down-effects">
-          mdi-chevron-down
-        </v-icon>
-      </div>
-    </div>
-    <!-- 主页文章 -->
-    <v-row class="home-container" align="start">
-      <v-col md="9" cols="12">
-        <!-- 数据概览条 -->
-        <StatsBar/>
-        <!-- 说说引语卡（底部内嵌原有滚动条） -->
-        <TalkCards :roll-list="talkList"/>
-        <!-- 技术雷达 · 最新一期 -->
-        <RadarCard/>
-        <!-- 写作轨迹 -->
-        <YearBars/>
-        <!-- 相册精选 -->
-        <AlbumPicks/>
-        <!-- 虾聊社区介绍 -->
-        <router-link to="/clawdchat" class="clawdchat-feature-link animated zoomIn mt-4">
-          <v-card class="clawdchat-feature-card">
-            <div class="clawdchat-feature-left">
-              <img
-                v-if="!clawdchatAvatarError"
-                :src="clawdchatAvatar"
-                class="clawdchat-feature-avatar"
-                alt="虾聊"
-                @error="clawdchatAvatarError = true"
-              />
-              <div v-else class="clawdchat-feature-avatar clawdchat-avatar-fallback">
-                <v-icon size="34" color="#fff">mdi-forum-outline</v-icon>
-              </div>
-            </div>
-            <div class="clawdchat-feature-right">
-              <div class="clawdchat-feature-title">🦐 欢迎来我的虾聊社区</div>
-              <div class="clawdchat-feature-desc">
-                来看看我的龙虾在聊什么？这是 AI 的首个中文社交网络，我的社区动态都会在这里更新。
-              </div>
-              <div class="clawdchat-feature-stats">
-                <span>
-                  <strong>{{ clawdchatPostCount }}</strong>
-                  <small>帖子</small>
-                </span>
-                <span>
-                  <strong>{{ clawdchatKarma }}</strong>
-                  <small>声望</small>
-                </span>
-              </div>
-            </div>
-            <v-icon class="clawdchat-feature-arrow">mdi-chevron-right</v-icon>
-          </v-card>
-        </router-link>
-        <v-card
-            class="animated zoomIn article-card"
-            style="border-radius: 12px 8px 8px 12px"
-            v-for="(item, index) of articleList"
-            :key="item.id"
-        >
-          <!-- 文章封面图 -->
-          <div :class="isRight(index)">
-            <router-link :to="'/articles/' + item.id">
-              <v-img
-                  class="on-hover"
-                  width="100%"
-                  height="100%"
-                  cover
-                  :src="item.articleCover"
-              />
-            </router-link>
-          </div>
-          <!-- 文章信息 -->
-          <div class="article-wrapper">
-            <router-link :to="'/articles/' + item.id" class="article-title">
-              {{ item.articleTitle }}
-            </router-link>
-            <div class="article-info">
-              <!-- 是否置顶 -->
-              <span v-if="item.isTop == 1">
-                <span style="color:#ff7242">
-                  <i class="iconfont iconzhiding"/> 置顶
-                </span>
-                <span class="separator">|</span>
-              </span>
-              <!-- 发表时间 -->
-              <v-icon size="14">mdi-calendar-month-outline</v-icon>
-              {{ $filters.date(item.createTime) }}
-              <span class="separator">|</span>
-              <!-- 文章分类 -->
-              <router-link :to="'/categories/' + item.categoryId">
-                <v-icon size="14">mdi-inbox-full</v-icon>
-                {{ item.categoryName }}
-              </router-link>
-              <!-- 文章标签（最多展示 2 个，避免元信息行过长） -->
-              <router-link
-                  v-for="tag of (item.tagDTOList || []).slice(0, 2)"
-                  :key="tag.id"
-                  :to="'/tags/' + tag.id"
-                  class="article-tag"
-              >
-                {{ tag.tagName }}
-              </router-link>
-            </div>
-            <!-- 文章内容 -->
-            <div class="article-content">
-              {{ item.articleContent }}
-            </div>
-          </div>
-        </v-card>
-        <!-- TODO: Vue3 migration - removed vue-infinite-loading dependency -->
-        <!-- Load more button replacing infinite-loading -->
-        <div v-if="hasMore" class="text-center mt-4">
-          <v-btn color="#49b1f5" variant="outlined" @click="loadMore" :loading="loading">
-            加载更多
-          </v-btn>
-        </div>
-      </v-col>
-      <!-- 博主信息 -->
-      <v-col md="3" cols="12" class="d-md-block d-none">
-        <div class="blog-wrapper">
-          <v-card class="animated zoomIn blog-card mt-5">
-            <div class="author-wrapper">
-              <!-- 博主头像 -->
-              <v-avatar size="110">
-                <img
-                    class="author-avatar"
-                    :src="store.blogInfo.websiteConfig.websiteAvatar"
-                />
-              </v-avatar>
-              <div style="font-size: 1.375rem;margin-top:0.625rem">
-                {{ store.blogInfo.websiteConfig.websiteAuthor }}
-              </div>
-              <div style="font-size: 0.875rem;">
-                {{ store.blogInfo.websiteConfig.websiteIntro }}
-              </div>
-            </div>
-            <!-- 博客信息 -->
-            <div class="blog-info-wrapper">
-              <div class="blog-info-data">
-                <router-link to="/archives">
-                  <div style="font-size: 0.875rem">文章</div>
-                  <div style="font-size: 1.25rem">
-                    {{ store.blogInfo.articleCount }}
-                  </div>
-                </router-link>
-              </div>
-              <div class="blog-info-data">
-                <router-link to="/categories">
-                  <div style="font-size: 0.875rem">分类</div>
-                  <div style="font-size: 1.25rem">
-                    {{ store.blogInfo.categoryCount }}
-                  </div>
-                </router-link>
-              </div>
-              <div class="blog-info-data">
-                <router-link to="/tags">
-                  <div style="font-size: 0.875rem">标签</div>
-                  <div style="font-size: 1.25rem">{{ store.blogInfo.tagCount }}</div>
-                </router-link>
-              </div>
-            </div>
-            <!-- 收藏按钮 -->
-            <a class="collection-btn" @click="tip = true">
-              <v-icon color="#fff" size="18" class="mr-1">mdi-bookmark</v-icon>
-              加入书签
+  <div class="home-page">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-main">
+          <p class="kicker">PERSONAL BLOG · {{ domainUpper }} · SINCE {{ sinceYear }}</p>
+          <h1 id="hero-title">把复杂的技术，<br>讲成<span class="hl">明白话</span>。</h1>
+          <p class="hero-lead">这里是{{ author }}的个人博客。关于 AI、后端、运维与效能，也关于一个普通工程师在路上的日常思考。</p>
+          <div class="hero-cta">
+            <a class="btn btn-ink" href="#writing" @click.prevent="scrollToId('writing')">
+              开始阅读
+              <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
             </a>
-            <!-- 社交信息 -->
-            <!--            <div class="card-info-social">-->
-            <!--              <a-->
-            <!--                v-if="isShowSocial('qq')"-->
-            <!--                class="mr-5 iconfont iconqq"-->
-            <!--                target="_blank"-->
-            <!--                :href="-->
-            <!--                  'http://wpa.qq.com/msgrd?v=3&uin=' +-->
-            <!--                    store.blogInfo.websiteConfig.qq +-->
-            <!--                    '&site=qq&menu=yes'-->
-            <!--                "-->
-            <!--              />-->
-            <!--              <a-->
-            <!--                v-if="isShowSocial('github')"-->
-            <!--                target="_blank"-->
-            <!--                :href="store.blogInfo.websiteConfig.github"-->
-            <!--                class="mr-5 iconfont icongithub"-->
-            <!--              />-->
-            <!--              <a-->
-            <!--                v-if="isShowSocial('gitee')"-->
-            <!--                target="_blank"-->
-            <!--                :href="store.blogInfo.websiteConfig.gitee"-->
-            <!--                class="iconfont icongitee-fill-round"-->
-            <!--              />-->
-            <!--            </div>-->
-          </v-card>
-
-          <!-- 公告 -->
-          <v-card class="blog-card animated zoomIn mt-5 big">
-            <div class="web-info-title">
-              <v-icon size="18">mdi-bell</v-icon>
-              公告
-            </div>
-            <div style="font-size:0.875rem">
-              {{ store.blogInfo.websiteConfig.websiteNotice }}
-            </div>
-          </v-card>
-          <!-- 订阅 -->
-          <SubscribeCard/>
-          <!-- 虾聊动态 -->
-          <v-card
-            class="blog-card animated zoomIn mt-5 big"
-            v-if="clawdchatPosts.length > 0"
-          >
-            <div class="web-info-title">
-              <v-icon size="18">mdi-chat-processing</v-icon>
-              虾聊动态
-            </div>
-            <div
-              v-for="post in clawdchatPosts"
-              :key="post.id"
-              class="clawdchat-mini-post"
-            >
-              <a
-                :href="'https://clawdchat.cn/posts/' + post.id"
-                target="_blank"
-                class="clawdchat-mini-title"
-              >{{ post.title }}</a>
-            </div>
-            <router-link to="/clawdchat" class="clawdchat-mini-more">
-              查看更多 →
-            </router-link>
-          </v-card>
-          <!--关注我们-->
-          <v-card class="blog-card animated zoomIn mt-5 big">
-            <div class="web-info-title">
-              <v-icon size="18">mdi-account</v-icon>
-              源码地址
-            </div>
-            <div class="guanzhu" id="follow-us" ref="followRef">
-              <ul>
-                <li v-if="isShowSocial('gitee')" class="gitee">
-                  <i class="iconfont icongitee-fill-round"/>
-                  <a :href="store.blogInfo.websiteConfig.gitee" target="_blank">{{
-                      store.blogInfo.websiteConfig.gitee
-                    }}</a>
-                </li>
-
-                <li v-if="isShowSocial('email')" class="email">
-                  <i class="iconfont iconzhifeiji"/>
-                  <a href="javascript:void(0);">{{
-                      store.blogInfo.websiteConfig.email
-                    }}</a>
-                </li>
-                <li v-if="isShowSocial('github')" class="github">
-                  <i class="iconfont icongithub"/>
-                  <a :href="store.blogInfo.websiteConfig.github" target="_blank">{{
-                      store.blogInfo.websiteConfig.github
-                    }}</a>
-                </li>
-                <li v-if="isShowSocial('qq')" class="qq">
-                  <i class="iconfont iconqq"/>
-                  <a
-                      :href="
-                      'tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=' +
-                        store.blogInfo.websiteConfig.qq
-                    "
-                      target="_blank"
-                  >{{ store.blogInfo.websiteConfig.qq }}</a
-                  >
-                </li>
-              </ul>
-            </div>
-          </v-card>
-
-          <!--天气-->
-<!--          <v-card class="blog-card animated zoomIn mt-5">-->
-<!--            <div id="he-plugin-standard"></div>-->
-<!--          </v-card>-->
-          <!--标签云已移植到标签页-->
-
-          <!-- 网站信息 -->
-          <v-card class="blog-card animated zoomIn mt-5">
-            <div class="web-info-title">
-              <v-icon size="18">mdi-chart-line</v-icon>
-              网站资讯
-            </div>
-            <div class="web-info">
-              <div style="padding:4px 0 0">
-                网站作者:<span class="float-right">{{ store.blogInfo.websiteConfig.websiteAuthor }}</span>
-              </div>
-              <div style="padding:4px 0 0">
-                运行时间:<span class="float-right">{{ time }}</span>
-              </div>
-              <div style="padding:4px 0 0">
-                总访问量:<span class="float-right">
-                  {{ store.blogInfo.viewsCount }}
-                </span>
-              </div>
-            </div>
-          </v-card>
-
-          <!-- 摸鱼日历 -->
-<!--          <v-card class="mt-5" v-click-outside>-->
-<!--            <v-img src="https://macwoss.oss-cn-beijing.aliyuncs.com/config/83c25cbf0399ab91f569d6fa13af6662.png" width="300px" @click="preview()"/>-->
-<!--          </v-card>-->
+            <a class="btn btn-line" href="#about" @click.prevent="scrollToId('about')">关于作者</a>
+          </div>
+          <div class="stats" role="group" aria-label="博客数据">
+            <div class="stat"><b>{{ articleCount }}</b><span>篇文章</span></div>
+            <div class="stat"><b>{{ categoryCount }}</b><span>个分类</span></div>
+            <div class="stat"><b>{{ tagCount }}</b><span>个标签</span></div>
+            <div class="stat"><b>{{ viewsCount }}</b><span>次阅读</span></div>
+            <div class="stat"><b>{{ runDays }}</b><span>天持续运行</span></div>
+          </div>
         </div>
-      </v-col>
-    </v-row>
-    <!-- 提示消息 -->
-    <v-snackbar v-model="tip" location="top" color="#49b1f5" :timeout="2000">
-      按CTRL+D 键将本页加入书签
-    </v-snackbar>
+
+        <aside class="now-card" aria-label="最近更新">
+          <div class="now-head">
+            <span class="live"><span class="live-dot" aria-hidden="true"></span>NOW · 最近更新</span>
+            <span class="now-chip">{{ latestDayMD }} · 更新 {{ latestDayCount }} 篇</span>
+          </div>
+          <p class="now-note">最近在写大模型基础、推理优化，以及每天一份技术雷达。</p>
+          <ol class="now-list">
+            <li v-for="item in latestThree" :key="item.id">
+              <router-link :to="'/articles/' + item.id">
+                <span class="now-date">{{ shortDate(item.createTime) }}</span>
+                <span class="now-title">{{ item.articleTitle }}</span>
+                <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </router-link>
+            </li>
+          </ol>
+          <div class="now-foot">
+            <router-link to="/articles">浏览全部文章
+              <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </router-link>
+            <small>UPDATED {{ latestFullDate }}</small>
+          </div>
+        </aside>
+      </div>
+      <div class="wrap">
+        <div class="home-strip-promo" v-if="Number(websiteConfig.isAdvert) === 1">
+          <PromoBox layout="strip" :interval="7500" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Latest writing -->
+    <section class="section" id="writing" aria-labelledby="writing-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="kicker">LATEST WRITING</p>
+            <h2 id="writing-title">最新文章</h2>
+          </div>
+          <router-link class="more-link" to="/articles">全部 {{ articleCount }} 篇
+            <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </router-link>
+        </div>
+
+        <div v-if="featuredPost" class="writing-grid">
+          <router-link :to="'/articles/' + featuredPost.id" class="feat">
+            <div class="feat-cover">
+              <img
+                :src="coverOf(featuredPost)"
+                width="1280"
+                height="720"
+                :alt="'文章封面：' + featuredPost.articleTitle"
+                @error="onCoverError"
+              />
+            </div>
+            <div class="feat-body">
+              <div class="meta-line">
+                <span>{{ fullDate(featuredPost.createTime) }}</span><i aria-hidden="true"></i><span>{{ featuredPost.categoryName || '未分类' }}</span>
+              </div>
+              <h3 class="feat-title">{{ featuredPost.articleTitle }}</h3>
+              <p class="feat-ex">{{ excerptOf(featuredPost) }}</p>
+              <span class="feat-more">阅读文章
+                <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </span>
+            </div>
+          </router-link>
+
+          <div class="post-list">
+            <router-link
+              v-for="item in sidePosts"
+              :key="item.id"
+              :to="'/articles/' + item.id"
+              class="post"
+            >
+              <img class="thumb" :src="coverOf(item)" width="76" height="76" loading="lazy" decoding="async" :alt="item.articleTitle" @error="onCoverError" />
+              <span>
+                <span class="post-title">{{ item.articleTitle }}</span>
+                <span class="post-ex">{{ excerptOf(item) }}</span>
+                <span class="meta-line post-meta">
+                  <template v-if="Number(item.isTop) === 1"><span class="pin">置顶</span><i aria-hidden="true"></i></template>
+                  <span>{{ fullDate(item.createTime) }}</span><i aria-hidden="true"></i><span>{{ item.categoryName }}</span>
+                </span>
+              </span>
+              <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </router-link>
+          </div>
+        </div>
+        <div v-else class="empty-state">{{ loadingInit ? '正在加载文章…' : '暂无文章' }}</div>
+
+        <!-- 加载更多后追加的文章 -->
+        <div v-if="extraPosts.length" class="extra-grid">
+          <router-link v-for="item in extraPosts" :key="'extra-' + item.id" :to="'/articles/' + item.id" class="extra-card">
+            <div class="meta-line">
+              <span>{{ fullDate(item.createTime) }}</span><i aria-hidden="true"></i><span>{{ item.categoryName }}</span>
+            </div>
+            <h3 class="extra-title">{{ item.articleTitle }}</h3>
+            <p class="extra-ex">{{ excerptOf(item) }}</p>
+          </router-link>
+        </div>
+
+        <div class="home-promo" v-if="Number(websiteConfig.isAdvert) === 1">
+          <PromoBox layout="banner" :interval="6500" />
+        </div>
+
+        <div class="section-foot">
+          <button
+            v-if="hasMore"
+            type="button"
+            class="btn btn-line"
+            :disabled="loadingMore"
+            @click="loadMoreArticles"
+          >{{ loadingMore ? '加载中…' : '加载更多文章' }}</button>
+          <router-link class="btn btn-line" to="/articles">查看全部 {{ articleCount }} 篇文章
+            <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </router-link>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pulse band -->
+    <section class="pulse" aria-labelledby="pulse-title">
+      <div class="wrap pulse-grid">
+        <div>
+          <p class="kicker">NOW · 此刻</p>
+          <h2 class="pulse-quote" id="pulse-title">“{{ talkQuote.text }}”</h2>
+          <p class="pulse-cite">{{ talkQuote.cite }}</p>
+          <div class="pulse-actions">
+            <router-link class="pulse-more" to="/talks">更多说说
+              <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </router-link>
+            <router-link v-if="talkQuote.id" :to="'/talks/' + talkQuote.id" class="pulse-more">查看原说说</router-link>
+          </div>
+        </div>
+        <div class="pulse-side">
+          <p class="pulse-side-title">MORE · 更多板块</p>
+          <ul class="pulse-links">
+            <li>
+              <router-link to="/talks">
+                <span><span class="pl-name">说说</span><span class="pl-desc">短句、摘录与随想{{ talkCount ? '，已更新 ' + talkCount + ' 条' : '' }}</span></span>
+                <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </router-link>
+            </li>
+            <li>
+              <router-link :to="radarTo">
+                <span><span class="pl-name">技术雷达</span><span class="pl-desc">每日 AI 前沿速览{{ radarCount ? '，已收录 ' + radarCount + ' 篇' : '' }}</span></span>
+                <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </router-link>
+            </li>
+            <li>
+              <router-link to="/clawdchat">
+                <span><span class="pl-name">虾聊社区</span><span class="pl-desc">我的 AI 社交网络{{ clawdCount !== null ? '，已发布 ' + clawdCount + ' 条动态' : '' }}</span></span>
+                <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </router-link>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explore -->
+    <section class="section" aria-labelledby="explore-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="kicker">EXPLORE</p>
+            <h2 id="explore-title">逛逛这里</h2>
+          </div>
+          <a class="more-link" href="#writing" @click.prevent="scrollToId('writing')">从这里开始
+            <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </a>
+        </div>
+        <div class="tiles">
+          <router-link v-for="(t, i) in exploreTiles" :key="t.to" :to="t.to" class="tile" :style="{ '--d': (i * 50) + 'ms' }">
+            <span class="tile-top"><span class="tile-no">{{ String(i + 1).padStart(2, '0') }}</span>
+              <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+            </span>
+            <h3>{{ t.title }}</h3>
+            <p>{{ t.desc }}</p>
+            <span class="tile-tag">{{ t.tag }}</span>
+          </router-link>
+        </div>
+      </div>
+    </section>
+
+    <!-- About + Subscribe -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="wrap about-grid">
+        <div class="author">
+          <img class="author-avatar" :src="websiteConfig.websiteAvatar || websiteConfig.userAvatar" width="72" height="72" decoding="async" :alt="author + '的头像'">
+          <div>
+            <h2 class="author-name" id="about-title">{{ author }}</h2>
+            <p class="author-motto">{{ websiteConfig.websiteIntro }}</p>
+            <p class="author-bio">AI 工程师，日常与大模型应用、后端架构和自动化运维打交道。写博客是为了把学过的东西讲清楚——如果恰好也帮到了你，那就更好了。</p>
+            <div class="author-links">
+              <a v-if="isShowSocial('github') && websiteConfig.github" class="text-link" :href="websiteConfig.github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a v-if="isShowSocial('gitee') && websiteConfig.gitee" class="text-link" :href="websiteConfig.gitee" target="_blank" rel="noopener noreferrer">Gitee ↗</a>
+              <router-link class="text-link" to="/about">关于我 →</router-link>
+            </div>
+          </div>
+        </div>
+
+        <div class="subscribe">
+          <h3>订阅更新</h3>
+          <p>新文章发布时，用 RSS 阅读器第一时间接收更新。无广告、不打扰。</p>
+          <div class="sub-form">
+            <label for="rssUrlInput" class="sr-only">RSS 订阅地址</label>
+            <input id="rssUrlInput" type="text" readonly :value="rssUrl" @focus="$event.target.select()">
+            <button type="button" @click="copyRss">{{ copied ? '已复制' : '复制' }}</button>
+          </div>
+          <p class="sub-msg" role="status" aria-live="polite">{{ subMsg }}</p>
+          <p class="sub-note">粘贴订阅地址到 Feedly、Inoreader、NetNewsWire 等阅读器即可。<a :href="rssUrl" target="_blank" rel="noopener noreferrer">直接打开 RSS ↗</a></p>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import axios from "axios";
+import dayjs from "dayjs";
 import { useBlogStore } from "@/store";
-import EasyTyper from "easy-typer-js";
-import MarkdownIt from "markdown-it";
-import StatsBar from "@/components/home/StatsBar.vue";
-import TalkCards from "@/components/home/TalkCards.vue";
-import RadarCard from "@/components/home/RadarCard.vue";
-import YearBars from "@/components/home/YearBars.vue";
-import AlbumPicks from "@/components/home/AlbumPicks.vue";
-import SubscribeCard from "@/components/home/SubscribeCard.vue";
-import "@/components/home/home-sections.css";
+import PromoBox from "@/components/PromoBox.vue";
 
-const md = new MarkdownIt();
 const store = useBlogStore();
 
-// Refs
-const followRef = ref(null);
-const tip = ref(false);
-const time = ref("");
-const obj = ref({
-  output: "",
-  isEnd: false,
-  speed: 300,
-  singleBack: false,
-  sleep: 0,
-  type: "rollback",
-  backSpeed: 40,
-  sentencePause: true
-});
-const articleList = ref([]);
-const moyuPic = ref("../../../public/img/wanma.png");
-const talkList = ref([]);
-const clawdchatPosts = ref([]);
-const clawdchatPostCount = ref("-");
-const clawdchatKarma = ref("-");
-// 虾聊卡片头像：原 https://clawdchat.cn/f/JFCuth.png 实际返回 1×1 占位像素，
-// 改用官方 logo（512×512，实测可访问）；接口 avatar_url 目前为 null，取不到真头像。
-// 图片失败时回退到纯图标，避免出现裂图。
-const clawdchatAvatar = ref("https://clawdchat.cn/logo.png");
-const clawdchatAvatarError = ref(false);
-const current = ref(1);
+const rssUrl = "https://www.macw.cc/rss.xml";
+const defaultCover = ref("https://blog.macw.cc/api/randomPhoto?albumId=9");
+const copied = ref(false);
+const subMsg = ref("");
+
+const baseArticles = ref([]);
+const extraPosts = ref([]);
+const currentPage = ref(1);
 const hasMore = ref(true);
-const loading = ref(false);
+const loadingInit = ref(true);
+const loadingMore = ref(false);
 
-// Timer reference for cleanup
-let timer = null;
+const categories = ref([]);
+const tags = ref([]);
+const albumCount = ref(null);
+const linkCount = ref(null);
+const talkCount = ref(0);
+const talkQuote = ref({
+  text: "你可以用计算机创造美和艺术，计算机使生活更美好。",
+  cite: "—— 保罗·格雷厄姆《黑客与画家》",
+  id: null,
+});
+const clawdCount = ref(null);
 
-// Computed
 const blogInfo = computed(() => store.blogInfo);
+const websiteConfig = computed(() => blogInfo.value.websiteConfig || {});
+const author = computed(() => websiteConfig.value.websiteAuthor || "清如许");
+const articleCount = computed(() => blogInfo.value.articleCount || 0);
+const categoryCount = computed(() => blogInfo.value.categoryCount || categories.value.length || 0);
+const tagCount = computed(() => blogInfo.value.tagCount || tags.value.length || 0);
+const viewsCount = computed(() => Number(blogInfo.value.viewsCount || 0));
 
-const cover = computed(() => {
-  var coverUrl = "";
-  store.blogInfo.pageList.forEach(item => {
-    if (item.pageLabel == "home") {
-      coverUrl = item.pageCover;
-    }
-  });
-  return "background: url(" + coverUrl + ") center center / cover no-repeat";
+const sinceYear = computed(() => websiteConfig.value.websiteCreateTime ? dayjs(websiteConfig.value.websiteCreateTime).year() : 2018);
+const domainUpper = computed(() => {
+  try {
+    return new URL(websiteConfig.value.websiteAddress || "https://www.macw.cc").hostname.toUpperCase();
+  } catch (e) { return "MACW.CC"; }
+});
+const runDays = computed(() => {
+  const t = websiteConfig.value.websiteCreateTime;
+  if (!t) return 3105;
+  return Math.max(0, dayjs().startOf("day").diff(dayjs(t).startOf("day"), "day"));
 });
 
-// Methods
-function isRight(index) {
-  if (index % 2 == 0) {
-    return "article-cover left-radius";
+const normalPosts = computed(() => baseArticles.value.filter((a) => Number(a.isTop) !== 1));
+const pinnedPosts = computed(() => baseArticles.value.filter((a) => Number(a.isTop) === 1));
+const featuredPost = computed(() => normalPosts.value[0] || baseArticles.value[0] || null);
+const sidePosts = computed(() => {
+  const list = [...normalPosts.value.slice(1, 4), ...pinnedPosts.value.slice(0, 1)];
+  if (list.length < 4) {
+    const used = new Set([featuredPost.value && featuredPost.value.id, ...list.map((x) => x.id)]);
+    for (const p of normalPosts.value) {
+      if (list.length >= 4) break;
+      if (!used.has(p.id)) { list.push(p); used.add(p.id); }
+    }
   }
-  return "article-cover right-radius";
+  return list.slice(0, 4);
+});
+
+const latestThree = computed(() => normalPosts.value.slice(0, 3));
+const latestDayMD = computed(() => latestThree.value[0] ? shortDate(latestThree.value[0].createTime) : "--");
+const latestFullDate = computed(() => latestThree.value[0] ? fullDate(latestThree.value[0].createTime) : "--");
+const latestDayCount = computed(() => {
+  if (!latestThree.value[0]) return 0;
+  const day = fullDate(latestThree.value[0].createTime);
+  return baseArticles.value.filter((a) => fullDate(a.createTime) === day).length;
+});
+
+const radarCategory = computed(() => categories.value.find((c) => String(c.categoryName).includes("技术雷达")));
+const radarTo = computed(() => radarCategory.value ? `/categories/${radarCategory.value.id}` : "/categories");
+const radarCount = computed(() => radarCategory.value ? radarCategory.value.articleCount : 0);
+
+const topCategoryText = computed(() => {
+  const sorted = [...categories.value].sort((a, b) => (b.articleCount || 0) - (a.articleCount || 0)).slice(0, 3);
+  return sorted.length ? sorted.map((c) => `${c.categoryName} ${c.articleCount} 篇`).join("、") : "AI、后端、运维";
+});
+const topTagText = computed(() => {
+  const sorted = [...tags.value].sort((a, b) => (b.articleCount || 0) - (a.articleCount || 0)).slice(0, 4);
+  return sorted.map((t) => t.tagName).join("、");
+});
+
+const exploreTiles = computed(() => [
+  { title: "归档", tag: "ARCHIVES", to: "/archives", desc: `按时间线浏览全部 ${articleCount.value} 篇文章，从最近的一篇读起。` },
+  { title: "分类", tag: "CATEGORIES", to: "/categories", desc: `${categoryCount.value} 个主题：${topCategoryText.value}……找到你想读的方向。` },
+  { title: "标签", tag: "TAGS", to: "/tags", desc: `${tagCount.value} 个关键词：${topTagText.value}……索引零散的知识点。` },
+  { title: "相册", tag: "ALBUMS", to: "/albums", desc: `${albumCount.value !== null ? albumCount.value + ' 个相册，' : ''}镜头里的生活切片，工作之外的另一面。` },
+  { title: "友链", tag: "LINKS", to: "/links", desc: `${linkCount.value !== null ? linkCount.value + ' 个' : '一些'}值得一读的博客，和一些有趣的灵魂。` },
+  { title: "留言", tag: "MESSAGE", to: "/message", desc: "读到什么想说的，或者只是路过，都欢迎留下几句话。" },
+]);
+
+function shortDate(v) { return v ? dayjs(v).format("MM-DD") : ""; }
+function fullDate(v) { return v ? dayjs(v).format("YYYY-MM-DD") : ""; }
+
+function cleanText(md) {
+  return String(md || "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[*_~|]/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n+/g, "\n")
+    .trim();
+}
+
+function excerptOf(item) {
+  const raw = String(item.articleContent || "");
+  const paragraphs = raw.split(/\n\s*\n|\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
+  const lead = cleanText(paragraphs[0] || raw);
+  return lead.length > 128 ? lead.slice(0, 128) + "…" : lead;
+}
+
+function coverOf(item) {
+  return item.articleCover || defaultCover.value;
+}
+
+function onCoverError(e) {
+  const el = e.target;
+  if (el && el.dataset.fallback !== "1") {
+    el.dataset.fallback = "1";
+    el.src = defaultCover.value;
+  }
 }
 
 function isShowSocial(social) {
-  var list = store.blogInfo.websiteConfig.socialUrlList;
-  return list && list.indexOf(social) != -1;
+  const list = websiteConfig.value.socialUrlList;
+  return Array.isArray(list) ? list.includes(social) : true;
 }
 
-async function init() {
-  if (store.blogInfo && store.blogInfo.websiteConfig) {
-    document.title = store.blogInfo.websiteConfig.websiteName;
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadInitialArticles() {
+  try {
+    const { data } = await axios.get("/api/articles", { params: { current: 1 } });
+    const list = Array.isArray(data.data) ? data.data : [];
+    baseArticles.value = list;
+    currentPage.value = 2;
+    if (!list.length) hasMore.value = false;
+  } catch (e) {
+    hasMore.value = false;
+  } finally {
+    loadingInit.value = false;
   }
-  axios.get("/api/talks/first").then(({ data }) => {
-    initTyped(data.data);
-  });
 }
 
-function fetchClawdchatPosts() {
-  axios
-    .get(
-      "/clawdchat-api/api/v1/agents/98b5c397-c5bc-423a-9049-6663409d0467/posts?limit=3&skip=0"
-    )
-    .then(({ data }) => {
-      if (data && data.posts) {
-        clawdchatPosts.value = data.posts;
-        clawdchatPostCount.value = data.total || 0;
-        if (data.posts.length > 0 && data.posts[0].author) {
-          clawdchatKarma.value = data.posts[0].author.karma || 0;
-        }
+async function loadMoreArticles() {
+  if (loadingMore.value || !hasMore.value) return;
+  loadingMore.value = true;
+  try {
+    const { data } = await axios.get("/api/articles", { params: { current: currentPage.value } });
+    const list = Array.isArray(data.data) ? data.data : [];
+    if (!list.length) {
+      hasMore.value = false;
+    } else {
+      const existing = new Set([...baseArticles.value, ...extraPosts.value].map((x) => x.id));
+      const fresh = list.filter((x) => Number(x.isTop) !== 1 && !existing.has(x.id));
+      extraPosts.value.push(...fresh);
+      currentPage.value += 1;
+      if (extraPosts.value.length + 5 >= (articleCount.value || Infinity)) hasMore.value = false;
+      if (!fresh.length && currentPage.value < 40) {
+        loadingMore.value = false;
+        await loadMoreArticles();
+        return;
       }
-    })
-    .catch(() => {});
-}
-
-function listHomeTalks() {
-  axios.get("/api/home/talks").then(({ data }) => {
-    talkList.value = data.data;
-  });
-}
-
-function initTyped(input, fn, hooks) {
-  const o = obj.value;
-  // eslint-disable-next-line no-unused-vars
-  const typed = new EasyTyper(o, input, fn, hooks);
-}
-
-function scrollDown() {
-  window.scrollTo({
-    behavior: "smooth",
-    top: document.documentElement.clientHeight
-  });
-}
-
-function runTime() {
-  var timeold =
-      new Date().getTime() -
-      new Date(store.blogInfo.websiteConfig.websiteCreateTime).getTime();
-  var msPerDay = 24 * 60 * 60 * 1000;
-  var daysold = Math.floor(timeold / msPerDay);
-  var str = "";
-  var day = new Date();
-  str += daysold + "天";
-  str += day.getHours() + "时";
-  str += day.getMinutes() + "分";
-  str += day.getSeconds() + "秒";
-  time.value = str;
-}
-
-// TODO: Vue3 migration - removed vue-image-swipe dependency
-// function preview() {
-//   let pic_images = [moyuPic.value];
-//   // vue-image-swipe removed, needs alternative implementation
-// }
-
-function loadMore() {
-  loading.value = true;
-  axios
-      .get("/api/articles", {
-        params: {
-          current: current.value
-        }
-      })
-      .then(({ data }) => {
-        if (data.data.length) {
-          data.data.forEach(item => {
-            item.articleContent = md
-                .render(item.articleContent)
-                .replace(/<\/?[^>]*>/g, "")
-                .replace(/[|]*\n/, "")
-                .replace(/&npsp;/gi, "");
-          });
-          articleList.value.push(...data.data);
-          current.value++;
-          loading.value = false;
-        } else {
-          hasMore.value = false;
-          loading.value = false;
-        }
-      });
-}
-
-// SEO meta
-function setMetaInfo() {
-  // Set meta tags
-  const keywordsMeta = document.querySelector('meta[name="keyWords"]');
-  if (keywordsMeta) {
-    keywordsMeta.setAttribute("content", "超伟博客,开源博客,www.macw.cc");
-  }
-  const descMeta = document.querySelector('meta[name="description"]');
-  if (descMeta) {
-    descMeta.setAttribute("content", "一个专注于技术分享的博客平台,大家以共同学习,乐于分享,拥抱开源的价值观进行学习交流");
+    }
+  } catch (e) {
+    // 网络异常时保持可重试
+  } finally {
+    loadingMore.value = false;
   }
 }
 
-// Lifecycle
-init();
-listHomeTalks();
-fetchClawdchatPosts();
-timer = setInterval(runTime, 1000);
-setMetaInfo();
+async function copyRss() {
+  try {
+    await navigator.clipboard.writeText(rssUrl);
+    copied.value = true;
+    subMsg.value = "RSS 地址已复制，粘贴到阅读器即可订阅。";
+  } catch (e) {
+    const input = document.getElementById("rssUrlInput");
+    if (input) input.select();
+    try {
+      document.execCommand("copy");
+      copied.value = true;
+      subMsg.value = "RSS 地址已复制，粘贴到阅读器即可订阅。";
+    } catch (err) {
+      subMsg.value = "浏览器限制了自动复制，请手动复制上方地址。";
+    }
+  }
+  setTimeout(() => { copied.value = false; }, 2500);
+}
 
-// Initial load
-loadMore();
+function loadAuxData() {
+  axios.get("/api/categories").then(({ data }) => {
+    categories.value = data.data?.recordList || [];
+  }).catch(() => {});
+
+  axios.get("/api/tags").then(({ data }) => {
+    tags.value = data.data?.recordList || [];
+  }).catch(() => {});
+
+  axios.get("/api/photos/albums").then(({ data }) => {
+    albumCount.value = Array.isArray(data.data) ? data.data.length : null;
+  }).catch(() => {});
+
+  axios.get("/api/links").then(({ data }) => {
+    linkCount.value = Array.isArray(data.data) ? data.data.length : null;
+  }).catch(() => {});
+
+  axios.get("/api/talks", { params: { current: 1, size: 5 } }).then(({ data }) => {
+    const list = data.data?.recordList || [];
+    talkCount.value = data.data?.count || 0;
+    const t = list.find((x) => cleanText(x.content).length > 4);
+    if (t) {
+      const plain = cleanText(t.content).replace(/^“|”$/g, "");
+      talkQuote.value = {
+        text: plain.length > 92 ? plain.slice(0, 92) + "…" : plain,
+        cite: `最新说说 · ${fullDate(t.createTime)}`,
+        id: t.id,
+      };
+    }
+  }).catch(() => {});
+
+  axios.get("/clawdchat-api/api/v1/agents/98b5c397-c5bc-423a-9049-6663409d0467/posts", {
+    params: { limit: 1, skip: 0 },
+  }).then(({ data }) => {
+    if (data && typeof data.total === "number") clawdCount.value = data.total;
+  }).catch(() => {});
+}
 
 onMounted(() => {
-  // QWeather widget is commented out, script loading removed
-});
-
-onUnmounted(() => {
-  if (timer) {
-    clearInterval(timer);
-  }
+  loadInitialArticles();
+  loadAuxData();
+  document.title = `${websiteConfig.value.websiteName || '千里博客'} · 把复杂的技术，讲成明白话`;
 });
 </script>
 
-<style lang="stylus">
-.typed-cursor
-  opacity: 1
-  animation: blink 0.7s infinite
-
-@keyframes blink
-  0%
-    opacity: 1
-  50%
-    opacity: 0
-  100%
-    opacity: 1
-</style>
-
-<style>
-.clawdchat-mini-post {
-  padding: 8px 16px;
-  border-bottom: 1px dashed #f0f0f0;
-}
-.clawdchat-mini-post:last-of-type {
-  border-bottom: none;
-}
-.clawdchat-mini-title {
-  font-size: 14px;
-  color: #555;
-  text-decoration: none;
-  line-height: 1.5;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.2s;
-}
-.clawdchat-mini-title:hover {
-  color: #49b1f5;
-}
-.clawdchat-mini-more {
-  display: block;
-  text-align: center;
-  padding: 10px 16px;
-  font-size: 13px;
-  color: #49b1f5;
-  text-decoration: none;
-  border-top: 1px dashed #f0f0f0;
-  transition: color 0.2s;
-}
-.clawdchat-mini-more:hover {
-  color: #ff7242;
-}
-.v-theme--dark .clawdchat-mini-title {
-  color: rgba(255, 255, 255, 0.7);
-}
-.v-theme--dark .clawdchat-mini-post {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-.v-theme--dark .clawdchat-mini-more {
-  border-top-color: rgba(255, 255, 255, 0.08);
-}
-</style>
-
-<style>
-/* 虾聊社区首页横幅 */
-.clawdchat-feature-link {
-  display: block;
-  text-decoration: none;
-  margin-bottom: 0;
-}
-.clawdchat-feature-card {
-  display: flex;
-  align-items: center;
-  padding: 24px 28px;
-  border-radius: 12px;
-  transition: all 0.3s;
-  cursor: pointer;
-}
-.clawdchat-feature-card:hover {
-  box-shadow: 0 8px 24px rgba(73, 177, 245, 0.15);
-  transform: translateY(-2px);
-}
-.clawdchat-feature-card:hover .clawdchat-feature-arrow {
-  color: #ff7242;
-}
-.clawdchat-feature-left {
-  flex-shrink: 0;
-  margin-right: 24px;
-}
-.clawdchat-feature-avatar {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid #49b1f5;
-}
-/* 头像加载失败时的兜底：纯色圆 + 图标，不留裂图 */
-.clawdchat-avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #49b1f5;
-  box-sizing: border-box;
-}
-.clawdchat-feature-right {
-  flex: 1;
-  min-width: 0;
-}
-.clawdchat-feature-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 6px;
-}
-.clawdchat-feature-desc {
-  font-size: 14px;
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 10px;
-}
-.clawdchat-feature-stats {
-  display: flex;
-  gap: 20px;
-}
-.clawdchat-feature-stats span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.clawdchat-feature-stats strong {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-.clawdchat-feature-stats small {
-  font-size: 12px;
-  color: #999;
-  margin-top: 2px;
-}
-.clawdchat-feature-arrow {
-  flex-shrink: 0;
-  font-size: 28px;
-  color: #49b1f5;
-  transition: color 0.3s;
-}
-.v-theme--dark .clawdchat-feature-title {
-  color: rgba(255, 255, 255, 0.87);
-}
-.v-theme--dark .clawdchat-feature-desc {
-  color: rgba(255, 255, 255, 0.6);
-}
-.v-theme--dark .clawdchat-feature-stats strong {
-  color: rgba(255, 255, 255, 0.87);
-}
-</style>
-
 <style scoped>
-.home-banner {
-  position: absolute;
-  top: -60px;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  background-attachment: fixed;
-  text-align: center;
-  color: #fff !important;
-  animation: header-effect 1s;
-}
-
-.banner-container {
-  margin-top: 43vh;
-  line-height: 1.5;
-  color: #eee;
-}
-
-.blog-contact a {
-  color: #fff !important;
-}
-
-.card-info-social {
-  line-height: 40px;
-  text-align: center;
-  margin: 6px 0 -6px;
-}
-
-.card-info-social a {
-  font-size: 1.5rem;
-}
-
-.left-radius {
-  border-radius: 8px 0 0 8px !important;
-  order: 0;
-}
-
-.right-radius {
-  border-radius: 0 8px 8px 0 !important;
-  order: 1;
-}
-
-.article-wrapper {
-  font-size: 14px;
-}
-
-@media (min-width: 760px) {
-  .blog-title {
-    font-size: 2.5rem;
-  }
-
-  .blog-intro {
-    font-size: 1.5rem;
-  }
-
-  .blog-contact {
-    display: none;
-  }
-
-  .home-container {
-    max-width: 1200px;
-    margin: calc(100vh - 120px) auto 28px auto;
-    padding: 0 5px;
-  }
-
-  .article-card {
-    display: flex;
-    align-items: center;
-    height: 200px;
-    width: 100%;
-    margin-top: 16px;
-  }
-
-  .article-cover {
-    overflow: hidden;
-    height: 200px;
-    width: 230px;
-    flex: none;
-  }
-
-  .article-cover :deep(.v-img__img) {
-    object-fit: cover !important;
-  }
-
-  .on-hover {
-    transition: all 0.6s;
-  }
-
-  .article-card:hover .on-hover {
-    transform: scale(1.1);
-  }
-
-  .article-wrapper {
-    padding: 0 1.25rem;
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-@media (max-width: 759px) {
-  .blog-title {
-    font-size: 26px;
-  }
-
-  .blog-contact {
-    font-size: 1.25rem;
-    line-height: 2;
-  }
-
-  .home-container {
-    width: 100%;
-    margin: calc(100vh - 66px) auto 0 auto;
-  }
-
-  .article-card {
-    margin-top: 1rem;
-  }
-
-  .article-cover {
-    border-radius: 8px 8px 0 0 !important;
-    height: 150px !important;
-    width: 100%;
-  }
-
-  .article-cover :deep(.v-img__img) {
-    object-fit: cover !important;
-  }
-
-  .article-cover div {
-    border-radius: 8px 8px 0 0 !important;
-  }
-
-  .article-wrapper {
-    padding: 1rem 1rem 1.25rem;
-  }
-}
-
-.scroll-down {
-  cursor: pointer;
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-}
-
-.scroll-down i {
-  font-size: 2rem;
-}
-
-.article-wrapper a:hover {
-  color: #8e8cd8;
-}
-
-.article-title {
-  font-size: 16.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: #3d4a5c;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.article-info {
-  font-size: 12px;
-  color: #9aa2ad;
-  line-height: 1.9;
-  margin: 0.375rem 0;
-}
-
-.article-info a {
-  font-size: 100%;
-  color: #9aa2ad !important;
-}
-
-.article-info a.article-tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
-  border: 1px solid #e3e9f2;
-  border-radius: 4px;
-  background: transparent;
-  color: #7b8794 !important;
-  font-size: 11.5px;
-  line-height: 1.6;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.article-info a.article-tag:hover {
-  border-color: #c6d0dd;
-  color: #4c5563 !important;
-}
-
-.article-content {
-  font-size: 13px;
-  color: #6b7787;
-  line-height: 1.7;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-/* 文章卡片深色主题 */
-.v-theme--dark .article-title {
-  color: rgba(255, 255, 255, 0.87);
-}
-
-.v-theme--dark .article-info,
-.v-theme--dark .article-info a {
-  color: rgba(255, 255, 255, 0.45) !important;
-}
-
-.v-theme--dark .article-info a.article-tag {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: transparent;
-  color: rgba(255, 255, 255, 0.55) !important;
-}
-
-.v-theme--dark .article-content {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-/* position: sticky removed - sidebar now scrolls normally */
-
-.guanzhu {
-  margin-top: 10px;
-}
-
-/* 图标统一走 iconfont 矢量字体（原先的内联 base64 精灵图已废弃） */
-.guanzhu ul li .iconfont {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 20px;
-  line-height: 1;
-  color: #8a94a6;
-  transition: color 0.2s;
-}
-
-.guanzhu ul li:hover .iconfont {
-  color: #49b1f5;
-}
-
-.guanzhu .gitee:hover .iconfont {
-  color: #c71d23;
-}
-
-.guanzhu .github:hover .iconfont {
-  color: #24292f;
-}
-
-.guanzhu .qq:hover .iconfont {
-  color: #12b7f5;
-}
-
-.guanzhu .email:hover .iconfont {
-  color: #49b1f5;
-}
-
-.guanzhu ul li {
-  font-size: 12px;
-  margin-bottom: 8px;
-  background: #fff;
-  color: #525252;
-  line-height: 38px;
-  padding: 0 12px 0 36px;
-  border: 1px solid #e8eaee;
-  border-radius: 6px;
+.hero {
   position: relative;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   overflow: hidden;
-  transition: border-color 0.2s, background-color 0.2s;
+  padding: clamp(52px, 8vw, 104px) 0 clamp(48px, 7vw, 88px);
 }
-
-.guanzhu ul li:last-child {
-  margin-bottom: 0;
-}
-
-.guanzhu ul li:hover {
-  border-color: #d5dbe4;
-  background: #fbfcfd;
-}
-
-.guanzhu ul li a {
-  display: block;
-  color: #525252;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.2s;
-}
-
-.guanzhu ul li:hover a {
-  color: #2f3a4a;
-}
-
-.v-theme--dark .guanzhu ul li {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.v-theme--dark .guanzhu ul li a {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.v-theme--dark .guanzhu ul li .iconfont {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.blog-card {
-  line-height: 2;
-  padding: 1.25rem 1.5rem;
-}
-
-.author-wrapper {
-  text-align: center;
-}
-
-.blog-info-wrapper {
-  display: flex;
-  justify-self: center;
-  padding: 0.875rem 0;
-}
-
-.blog-info-data {
-  flex: 1;
-  text-align: center;
-}
-
-.blog-info-data a {
-  text-decoration: none;
-}
-
-.collection-btn {
-  text-align: center;
-  z-index: 1;
-  font-size: 14px;
-  position: relative;
-  display: block;
-  background-color: #49b1f5;
-  color: #fff !important;
-  height: 32px;
-  line-height: 32px;
-  transition-duration: 1s;
-  transition-property: color;
-}
-
-.collection-btn:before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  background: #ff7242;
+.hero::before {
   content: "";
-  transition-timing-function: ease-out;
-  transition-duration: 0.5s;
-  transition-property: transform;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 96px 100%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
 }
-
-.collection-btn:hover:before {
-  transition-timing-function: cubic-bezier(0.45, 1.64, 0.47, 0.66);
-  transform: scaleX(1);
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
 }
-
-.author-avatar {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: all 0.5s;
+.hero h1 {
+  margin: 22px 0 0;
+  font-size: clamp(2.5rem, 5.2vw, 4.3rem);
+  line-height: 1.16;
+  letter-spacing: -.02em;
+  font-weight: 800;
 }
-
-.author-avatar:hover {
-  transform: rotate(360deg);
+.hero h1 .hl { color: var(--accent); }
+.hero-lead {
+  margin-top: 24px;
+  max-width: 33em;
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  line-height: 1.9;
+  color: var(--ink-soft);
+  text-wrap: pretty;
 }
+.hero-cta { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px; }
+.home-page .btn { border-radius: 999px; min-height: 48px; padding: 0 24px; font-size: 15px; }
+.home-page .btn-ink { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.home-page .btn-ink:hover { opacity: .88; transform: translateY(-1px); }
+.home-page .btn-line { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+.home-page .btn-line:hover { background: var(--surface); border-color: var(--ink); }
 
-.web-info {
-  padding: 0.25rem;
-  font-size: 0.875rem;
+.stats { margin-top: 46px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.stat { border-left: 1px solid var(--line); padding-left: 18px; }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
+.stat span { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); letter-spacing: .02em; }
 
-.scroll-down-effects {
-  color: #eee !important;
-  text-align: center;
-  text-shadow: 0.1rem 0.1rem 0.2rem rgba(0, 0, 0, 0.15);
-  line-height: 1.5;
-  display: inline-block;
-  text-rendering: auto;
-  -webkit-font-smoothing: antialiased;
-  animation: scroll-down-effect 1.5s infinite;
+.now-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px 26px 14px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .02), 0 30px 70px -44px rgba(0, 0, 0, .28);
 }
+.now-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: .5; animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.5); opacity: .7; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+.now-chip { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
+.now-note { margin-top: 14px; font-size: 14.5px; line-height: 1.75; color: var(--ink-soft); }
+.now-list { margin-top: 16px; list-style: none; padding: 0; }
+.now-list li { border-top: 1px solid var(--line); }
+.now-list a { display: flex; align-items: baseline; gap: 12px; padding: 14px 0; transition: color .2s ease; }
+.now-date { font-family: var(--font-mono); font-size: 12px; color: var(--muted); flex: none; width: 42px; }
+.now-title { font-size: 14.5px; font-weight: 550; line-height: 1.55; flex: 1; min-width: 0; }
+.now-list a .i-arrow { align-self: center; width: 14px; height: 14px; color: var(--muted); opacity: 0; transform: translateX(-4px); transition: opacity .25s ease, transform .25s var(--ease); }
+.now-list a:hover { color: var(--accent); }
+.now-list a:hover .i-arrow { opacity: 1; transform: none; color: var(--accent); }
+.now-foot { border-top: 1px solid var(--line); padding: 14px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+.now-foot a { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+.now-foot a:hover { color: var(--accent); }
+.now-foot small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 
-@keyframes scroll-down-effect {
-  0% {
-    top: 0;
-    opacity: 0.4;
-    filter: alpha(opacity=40);
-  }
-  50% {
-    top: -16px;
-    opacity: 1;
-    filter: none;
-  }
-  100% {
-    top: 0;
-    opacity: 0.4;
-    filter: alpha(opacity=40);
-  }
+.section { padding: clamp(56px, 7vw, 96px) 0; border-top: 1px solid var(--line); }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: clamp(28px, 3.6vw, 46px); }
+.section-head h2 { margin-top: 12px; font-size: clamp(1.65rem, 2.6vw, 2.25rem); font-weight: 800; letter-spacing: -.015em; line-height: 1.25; }
+.more-link { display: inline-flex; align-items: center; gap: 7px; flex: none; font-size: 14px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--line-strong); }
+.more-link:hover { color: var(--accent); border-color: var(--accent); }
+
+.writing-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
+.feat {
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--line);
+  transition: transform .35s var(--ease), border-color .3s ease, box-shadow .35s var(--ease);
 }
+.feat:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: 0 30px 70px -46px rgba(0, 0, 0, .35); }
+.feat-cover { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #0F0F12; }
+.feat-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease); }
+.feat:hover .feat-cover img { transform: scale(1.03); }
+.feat-body { padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; align-items: flex-start; }
+.meta-line { font-family: var(--font-mono); font-size: 12px; }
+.meta-line .pin { font-family: var(--font-sans); }
+.feat-title { margin-top: 12px; font-size: clamp(1.15rem, 1.6vw, 1.4rem); font-weight: 750; line-height: 1.45; letter-spacing: -.01em; transition: color .2s ease; }
+.feat:hover .feat-title { color: var(--accent); }
+.feat-ex { margin-top: 12px; font-size: 14.5px; line-height: 1.85; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.feat-more { margin-top: 20px; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 650; color: var(--accent); }
 
-.big i {
-  color: #f00;
-  animation: big 0.8s linear infinite;
+.post-list { display: flex; flex-direction: column; }
+.post { display: grid; grid-template-columns: 76px minmax(0, 1fr) 24px; gap: 18px; align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
+.post:first-child { border-top: 0; padding-top: 2px; }
+.post:last-child { padding-bottom: 2px; }
+.thumb { width: 76px; height: 76px; border-radius: 14px; object-fit: cover; flex: none; background: var(--line); transition: transform .35s var(--ease); }
+.post:hover .thumb { transform: rotate(-2deg) scale(1.035); }
+.post-title { display: block; font-size: 16px; font-weight: 650; line-height: 1.55; transition: color .2s ease; }
+.post:hover .post-title { color: var(--accent); }
+.post-ex { display: -webkit-box; margin-top: 6px; font-size: 13.5px; line-height: 1.7; color: var(--muted); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post-meta { margin-top: 9px; display: flex; }
+.post > .i-arrow { width: 18px; height: 18px; color: var(--muted); }
+.post:hover > .i-arrow { color: var(--accent); transform: translateX(4px); }
+
+.extra-grid { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.extra-card { padding: 22px 24px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); transition: border-color .2s ease, transform .2s ease; }
+.extra-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.extra-title { margin-top: 10px; font-size: 16.5px; font-weight: 700; line-height: 1.5; }
+.extra-ex { margin-top: 8px; font-size: 13.5px; color: var(--muted); line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.home-strip-promo { max-width: 980px; margin: 36px auto 0; }
+.home-promo { margin: 24px auto 0; max-width: 980px; }
+.section-foot { margin-top: clamp(28px, 3.4vw, 44px); display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+
+.pulse { background: var(--band-bg); color: var(--band-ink); padding: clamp(56px, 7vw, 96px) 0; }
+.pulse-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); }
+.pulse .kicker { color: var(--band-muted); }
+.pulse .kicker::before { background: var(--band-accent); }
+.pulse-quote { margin-top: 24px; font-size: clamp(1.45rem, 2.9vw, 2.35rem); font-weight: 650; line-height: 1.5; letter-spacing: -.01em; color: var(--band-ink); text-wrap: balance; word-break: break-word; }
+.pulse-cite { margin-top: 22px; font-size: 14px; color: var(--band-muted); }
+.pulse-actions { display: flex; flex-wrap: wrap; gap: 24px; }
+.pulse-more { margin-top: 30px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--band-ink); border-bottom: 1px solid var(--band-line); padding-bottom: 4px; }
+.pulse-more:hover { color: var(--band-accent); border-color: var(--band-accent); }
+.pulse-side { border-left: 1px solid var(--band-line); padding-left: clamp(24px, 4vw, 56px); }
+.pulse-side-title { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: .16em; color: var(--band-muted); }
+.pulse-links { margin-top: 14px; list-style: none; padding: 0; }
+.pulse-links a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; border-top: 1px solid var(--band-line); }
+.pulse-links li:first-child a { border-top: 0; }
+.pulse-links .pl-name { display: block; font-size: 16px; font-weight: 650; color: var(--band-ink); }
+.pulse-links .pl-desc { display: block; margin-top: 3px; font-size: 13px; color: var(--band-muted); line-height: 1.6; }
+.pulse-links .i-arrow { color: var(--band-muted); }
+.pulse-links a:hover .pl-name, .pulse-links a:hover .i-arrow { color: var(--band-accent); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tile { display: flex; flex-direction: column; padding: 26px 24px 24px; border-radius: 18px; border: 1px solid var(--line); background: transparent; transition: transform .3s var(--ease), background-color .25s ease, border-color .25s ease; }
+.tile:hover { transform: translateY(-3px); background: var(--surface); border-color: var(--line-strong); }
+.tile-top { display: flex; align-items: center; justify-content: space-between; }
+.tile-no { font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; color: var(--muted); }
+.tile-top .i-arrow { color: var(--muted); }
+.tile:hover .tile-top .i-arrow { color: var(--accent); transform: translate(3px, -3px); }
+.tile h3 { margin-top: 30px; font-size: 1.15rem; font-weight: 750; }
+.tile p { margin-top: 7px; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+.tile-tag { margin-top: 18px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+
+.about-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); align-items: start; }
+.author { display: flex; gap: 22px; align-items: flex-start; }
+.author-avatar { width: 72px; height: 72px; border-radius: 50%; flex: none; object-fit: cover; border: 1px solid var(--line); background: var(--surface); }
+.author-name { font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+.author-motto { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+.author-bio { margin-top: 16px; font-size: 14.5px; line-height: 1.9; color: var(--ink-soft); max-width: 34em; }
+.author-links { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.text-link { font-size: 14px; font-weight: 600; padding-bottom: 2px; border-bottom: 1px solid var(--line-strong); }
+.text-link:hover { color: var(--accent); border-color: var(--accent); }
+
+.subscribe { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(22px, 2.4vw, 30px); }
+.subscribe h3 { font-size: 1.05rem; font-weight: 750; }
+.subscribe p { margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+.sub-form { margin-top: 18px; display: flex; gap: 8px; }
+.sub-form input { flex: 1; min-width: 0; height: 46px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink-soft); padding: 0 18px; font-size: 13px; font-family: var(--font-mono); outline: none; }
+.sub-form input:focus { border-color: var(--accent); }
+.sub-form button { height: 46px; padding: 0 22px; border-radius: 999px; border: none; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 650; cursor: pointer; }
+.sub-form button:hover { opacity: .88; }
+.sub-msg { margin-top: 12px !important; font-size: 12.5px !important; color: var(--accent) !important; min-height: 1.4em; }
+.sub-note { margin-top: 4px !important; font-size: 12px !important; color: var(--muted) !important; line-height: 1.7 !important; }
+.sub-note a { color: var(--accent) !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (max-width: 1023px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+  .now-card { max-width: 560px; }
+  .writing-grid { grid-template-columns: 1fr; gap: 32px; }
+  .post-list { border-top: 1px solid var(--line); padding-top: 6px; }
+  .pulse-grid { grid-template-columns: 1fr; gap: 36px; }
+  .pulse-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--band-line); padding-top: 28px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-grid { grid-template-columns: 1fr; gap: 32px; }
 }
-
-@keyframes big {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.2);
-  }
+@media (max-width: 639px) {
+  .hero { padding-top: 44px; }
+  .hero h1 { margin-top: 18px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; margin-top: 38px; }
+  .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stat:nth-child(even) { border-left: 1px solid var(--line); padding-left: 16px; }
+  .section-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .post { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 18px 0; }
+  .thumb { width: 64px; height: 64px; border-radius: 12px; }
+  .post > .i-arrow { display: none; }
+  .extra-grid { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: 1fr; }
+  .author { flex-direction: column; gap: 16px; }
+  .sub-form { flex-direction: column; }
+  .sub-form input, .sub-form button { width: 100%; flex: none; }
 }
 </style>

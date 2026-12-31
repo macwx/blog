@@ -14,65 +14,58 @@ import "./assets/css/iconfont.css";
 import "./assets/css/markdown.css";
 import "./assets/css/vue-social-share/client.css";
 import "highlight.js/styles/atom-one-dark.min.css";
+import "./assets/css/theme-overrides.css";
 
 const app = createApp(App);
 
-// Pinia
 const pinia = createPinia();
 pinia.use(piniaPluginPersistedstate);
 app.use(pinia);
-
-// Router
 app.use(router);
-
-// Vuetify
 app.use(vuetify);
 
-// Global properties
 app.config.globalProperties.$axios = axios;
 app.config.globalProperties.$dayjs = dayjs;
-
-// Global filters as functions (Vue 3 removed filters)
 app.config.globalProperties.$filters = {
   date(value) {
-    return dayjs(value).format("YYYY-MM-DD");
+    return value ? dayjs(value).format("YYYY-MM-DD") : "";
   },
   year(value) {
-    return dayjs(value).format("YYYY");
+    return value ? dayjs(value).format("YYYY") : new Date().getFullYear();
   },
   hour(value) {
-    return dayjs(value).format("HH:mm:ss");
+    return value ? dayjs(value).format("HH:mm:ss") : "";
   },
   time(value) {
-    return dayjs(value).format("YYYY-MM-DD HH:mm:ss");
+    return value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "";
   },
   num(value) {
-    if (value >= 1000) {
-      return (value / 1000).toFixed(1) + "k";
-    }
-    return value;
+    const n = Number(value) || 0;
+    if (n >= 10000) return (n / 10000).toFixed(1) + "w";
+    if (n >= 1000) return (n / 1000).toFixed(1) + "k";
+    return String(n);
   },
 };
 
-// Toast plugin
 import Toast from "./components/toast/index";
 app.use(Toast);
 
-// NProgress
 router.beforeEach((to, from, next) => {
   NProgress.start();
-  if (to.meta.title) {
-    document.title = to.meta.title;
-  }
   next();
 });
 
-router.afterEach(() => {
-  window.scrollTo({ top: 0, behavior: "instant" });
+router.afterEach((to) => {
+  if (to.meta.title) {
+    document.title = to.meta.title === "首页"
+      ? "千里博客 · 把复杂的技术，讲成明白话"
+      : `${to.meta.title} - 千里博客`;
+  } else if (!to.meta.keepTitle) {
+    document.title = "千里博客";
+  }
   NProgress.done();
 });
 
-// Axios interceptors
 axios.interceptors.response.use(
   (response) => {
     switch (response.data.code) {

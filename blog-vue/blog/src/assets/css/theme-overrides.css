@@ -1,0 +1,219 @@
+/* 覆盖 Vuetify / Markdown / 评论组件的颜色，使其全部跟随纸白/墨黑令牌（本文件在 main.js 最后引入） */
+
+.v-application,
+.v-theme--light.v-application,
+.v-theme--dark.v-application {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.v-theme--light.v-application a { color: inherit; }
+.v-theme--dark.v-application a { color: var(--ink); }
+
+.v-card {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-radius: 14px;
+  box-shadow: none !important;
+}
+.v-theme--light.v-card:hover { box-shadow: none !important; }
+
+.v-divider { border-color: var(--line) !important; }
+
+.v-list {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+.v-dialog > .v-overlay__content > .v-card,
+.v-dialog .v-card {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line);
+}
+
+.v-dialog .login-container {
+  background: var(--surface) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: auto !important;
+  padding: 24px !important;
+  border-radius: 14px !important;
+}
+.v-dialog .login-wrapper { padding: 18px 8px 8px !important; }
+
+.v-text-field { color: var(--ink); }
+.v-text-field .v-field {
+  background: var(--surface-soft);
+  border-radius: 10px;
+  color: var(--ink);
+}
+.v-text-field .v-field--variant-underlined,
+.v-text-field .v-field--variant-filled {
+  background: var(--surface-soft);
+}
+.v-text-field input,
+.v-text-field .v-field__input {
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+.v-text-field label,
+.v-text-field .v-label { color: var(--muted) !important; opacity: 1; }
+.v-text-field .v-field--focused label,
+.v-text-field .v-label--active { color: var(--accent) !important; }
+.v-text-field .v-field__outline__start,
+.v-text-field .v-field__outline__end,
+.v-text-field .v-field__outline__notch { border-color: var(--line-strong) !important; }
+.v-text-field .v-field--focused .v-field__outline { color: var(--accent) !important; }
+.v-input__details .v-messages { color: var(--muted); }
+
+.v-btn {
+  font-family: var(--font-sans) !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.login-container .v-btn {
+  background-color: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+.login-container .v-btn--variant-text,
+.login-container .v-btn[variant="text"] {
+  background: transparent !important;
+  color: var(--accent) !important;
+}
+
+.v-pagination .v-btn {
+  background: var(--surface);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  box-shadow: none !important;
+  margin: 0 3px;
+}
+.v-pagination .v-btn.v-btn--active,
+.v-pagination .v-btn--variant-flat {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+  border-color: var(--ink) !important;
+}
+.v-pagination .v-btn--disabled { opacity: .4; }
+
+/* 搜索高亮 */
+mark {
+  background: var(--accent-soft);
+  color: var(--accent) !important;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* Markdown 排版微调 */
+.markdown-body {
+  font-family: var(--font-sans) !important;
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--ink);
+  word-wrap: break-word;
+}
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.markdown-body h1 { font-size: 1.75em; }
+.markdown-body h2 {
+  font-size: 1.42em;
+  margin-top: 2em;
+  padding-bottom: .4em;
+  border-bottom: 1px solid var(--line);
+}
+.markdown-body h3 { font-size: 1.2em; margin-top: 1.7em; }
+.markdown-body a {
+  color: var(--accent) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(194, 65, 12, .35);
+}
+.markdown-body blockquote {
+  border-left: 3px solid var(--accent);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  padding: 12px 18px;
+  border-radius: 0 8px 8px 0;
+}
+.markdown-body hr { border-color: var(--line) !important; background: var(--line) !important; height: 1px; }
+.markdown-body img {
+  border-radius: 10px;
+  cursor: zoom-in;
+  border: 1px solid var(--line);
+}
+.markdown-body table { border-collapse: collapse; }
+.markdown-body th, .markdown-body td { border-color: var(--line-strong) !important; }
+.markdown-body th { background: var(--surface-soft); }
+.markdown-body ul { list-style: disc; padding-left: 1.6em; }
+.markdown-body ol { list-style: decimal; padding-left: 1.6em; }
+
+/* 代码块复制按钮：触屏端也常显，桌面悬停高亮 */
+pre.hljs .copy-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.55;
+  transition: opacity .2s ease, background .2s ease;
+}
+pre.hljs:hover .copy-btn, pre.hljs .copy-btn:focus-visible { opacity: 1; background-color: var(--accent) !important; color: #fff !important; }
+pre.hljs b.name { font-family: var(--font-mono); font-weight: 400; font-size: 12px; }
+
+/* TOC（tocbot 默认带 background 的激活样式清理） */
+.toc { font-size: 13px; }
+.toc-list { padding-left: 0; }
+.toc-list-item { margin: 2px 0; }
+.toc-link::before { display: none; }
+.is-active-link { background: transparent !important; }
+
+/* 评论与回复组件的深色可读性 */
+.comment-content, .comment-user { color: var(--ink) !important; }
+.comment-info { color: var(--muted) !important; }
+.comment-meta, .reply-meta { border-bottom-color: var(--line) !important; }
+.comment-user a, .comment-nickname { color: var(--accent) !important; }
+.reply-btn { color: var(--accent) !important; }
+.comment-input-wrapper { border-color: var(--line) !important; background: var(--surface); border-radius: 12px !important; padding: 14px !important; }
+.load-wrapper button { background-color: var(--accent) !important; color: var(--on-accent) !important; border-radius: 8px; }
+
+/* 文章正文内推广横幅 */
+.wp-promo-inline {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  margin: 28px 0 !important;
+  padding: 14px 18px !important;
+  border-radius: 12px !important;
+  background: var(--surface-soft) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  line-height: 1.5 !important;
+  position: relative;
+}
+.wp-promo-inline .wp-promo-tag {
+  position: absolute; top: 5px; right: 10px;
+  font-size: 10px; line-height: 1; color: var(--muted);
+  font-family: var(--font-mono, monospace); letter-spacing: .06em;
+}
+.wp-promo-inline:hover { border-color: var(--accent) !important; }
+.wp-promo-inline img { flex: none; width: 156px; height: 92px; object-fit: cover; border-radius: 8px; margin: 0 !important; }
+.wp-promo-inline .wp-promo-text { flex: 1; min-width: 0; display: block; }
+.wp-promo-inline .wp-promo-title { display: block; font-size: 15px; font-weight: 650; color: var(--ink); }
+.wp-promo-inline .wp-promo-desc { display: block; margin-top: 5px; font-size: 13px; color: var(--muted); }
+.wp-promo-inline .wp-promo-cta {
+  flex: none; display: inline-block; padding: 8px 18px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .wp-promo-inline { flex-wrap: wrap; }
+  .wp-promo-inline img { width: 110px; height: 66px; }
+}
+
+/* 页脚上方与区块通栏广告容器 */
+.footer-ad-band { margin: 28px auto 8px; max-width: 980px; }
+

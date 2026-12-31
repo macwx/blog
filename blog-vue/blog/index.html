@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN" data-theme="light">
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/favicon.ico">
-    <title>超伟博客,开源博客,macw.cc</title>
-    <meta name="description" content="超伟博客是一个开源博客平台，分享技术、生活和思考。欢迎访问macw.cc，体验轻量级博客系统。">
-    <meta name="keywords" content="博客, 开源, macw.cc, 技术, 生活, 编程, 学习">
+    <title>千里博客 · 把复杂的技术，讲成明白话</title>
+    <meta name="description" content="千里博客（macw.cc）——清如许的个人博客，分享 AI、大模型、后端、运维与工程实践。">
+    <meta name="keywords" content="千里博客,macw.cc,AI,大模型,Java,Springboot,后端,博客">
     <meta name="robots" content="index,follow">
     <meta name="baidu-site-verification" content="5pvB23OAysf43KNH">
-    <meta property="og:title" content="超伟博客，开源博客平台，macw.cc">
-    <meta property="og:description" content="超伟博客分享技术、编程、生活，轻松记录点滴，欢迎访问macw.cc。">
-    <meta property="og:image" content="http://macwoss.oss-cn-beijing.aliyuncs.com/avatar/30000eb316b3f2979a6d3aa2cbb44fbd.jpg">
+    <meta property="og:title" content="千里博客，开源博客平台，macw.cc">
+    <meta property="og:description" content="千里博客分享技术、编程、生活，轻松记录点滴，欢迎访问macw.cc。">
+    <meta property="og:image" content="https://macwoss.oss-cn-beijing.aliyuncs.com/avatar/30000eb316b3f2979a6d3aa2cbb44fbd.jpg">
     <meta property="og:url" content="https://www.macw.cc">
     <meta property="og:type" content="website">
-    <meta name="twitter:title" content="超伟博客，开源博客平台，macw.cc">
-    <meta name="twitter:description" content="超伟博客分享技术、编程、生活，轻松记录点滴，欢迎访问macw.cc。">
-    <meta name="twitter:image" content="http://macwoss.oss-cn-beijing.aliyuncs.com/avatar/30000eb316b3f2979a6d3aa2cbb44fbd.jpg">
+    <meta name="twitter:title" content="千里博客，开源博客平台，macw.cc">
+    <meta name="twitter:description" content="千里博客分享技术、编程、生活，轻松记录点滴，欢迎访问macw.cc。">
+    <meta name="twitter:image" content="https://macwoss.oss-cn-beijing.aliyuncs.com/avatar/30000eb316b3f2979a6d3aa2cbb44fbd.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <!-- github-markdown 样式已由 src/assets/css/markdown.css 本地提供，无需 CDN -->
     <link href="https://fonts.loli.net/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet" media="print" onload="this.media='all'">
@@ -27,19 +27,28 @@
         {
             "@context": "http://schema.org",
             "@type": "WebSite",
-            "name": "超伟博客",
+            "name": "千里博客",
             "url": "https://www.macw.cc",
-            "description": "超伟博客是一个开源博客平台，分享技术、生活和思考。",
+            "description": "千里博客是一个开源博客平台，分享技术、生活和思考。",
             "publisher": {
                 "@type": "Organization",
-                "name": "超伟博客"
+                "name": "千里博客"
             },
             "mainEntityOfPage": "https://www.macw.cc"
         }
     </script>
     <link rel="stylesheet" href="/css/katex.min.css">
-    <!-- 第三方 SDK（QQ 互联/腾讯验证码）已改为按需加载，见 src/utils/thirdPartySdk.js；
-         微博 wb.js 未被任何代码使用且其 api.weibo.com 已停服，直接移除 -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('macw-theme');
+                if (t === 'dark' || t === 'light') {
+                    document.documentElement.setAttribute('data-theme', t);
+                    document.documentElement.style.colorScheme = t;
+                }
+            } catch (e) {}
+        })();
+    </script>
     <script src="/css/katex.min.js" defer></script>
     <script>
         var _hmt = _hmt || [];

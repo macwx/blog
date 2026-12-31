@@ -147,10 +147,14 @@ function nextPage() {
 <style scoped>
 .paging a {
   display: inline-block;
-  color: #222;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.paging a:hover {
+  color: var(--accent);
 }
 .active {
-  color: #00a1d6 !important;
+  color: var(--accent) !important;
   font-weight: bold;
 }
 </style>

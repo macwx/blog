@@ -1,52 +1,53 @@
 <template>
   <div>
-    <!-- banner -->
-    <div class="banner" :style="cover">
-      <h1 class="banner-title">友情链接</h1>
-    </div>
-    <!-- 链接列表 -->
-    <v-card class="blog-container">
-      <div class="link-title mb-1">
-        <v-icon color="blue">mdi-link-variant</v-icon> 大佬链接
+    <section class="page-hero">
+      <div class="wrap page-hero-inner">
+        <p class="kicker">FRIEND LINKS</p>
+        <h1 class="page-title">友情链接</h1>
+        <p class="page-desc">共 {{ friendLinkList.length }} 位朋友站点，欢迎互相交换友链。</p>
       </div>
-      <v-row class="link-container">
-        <v-col
-          class="link-wrapper"
-          md="4"
-          cols="12"
-          v-for="item of friendLinkList"
+    </section>
+
+    <div class="wrap page-body">
+      <div v-if="friendLinkList.length" class="link-grid">
+        <a
+          v-for="item in friendLinkList"
           :key="item.id"
+          :href="item.linkAddress"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-card surface-card lift-card"
         >
-          <a :href="item.linkAddress" target="_blank">
-            <v-avatar size="65" class="link-avatar">
-              <img :src="item.linkAvatar" />
-            </v-avatar>
-            <div style="width:100%;z-index:10;">
-              <div class="link-name">{{ item.linkName }}</div>
-              <div class="link-intro">{{ item.linkIntro }}</div>
-            </div>
-          </a>
-        </v-col>
-      </v-row>
-      <!-- 说明 -->
-      <div class="link-title mt-4 mb-4">
-        <v-icon color="blue">mdi-dots-horizontal-circle</v-icon> 添加友链
+          <img class="link-avatar" :src="item.linkAvatar" :alt="item.linkName" loading="lazy" />
+          <div class="link-text">
+            <div class="link-name">{{ item.linkName }}</div>
+            <p class="link-intro">{{ item.linkIntro || '欢迎访问' }}</p>
+            <div class="link-domain">{{ domainOf(item.linkAddress) }} <i class="i-arrow" aria-hidden="true">↗</i></div>
+          </div>
+        </a>
       </div>
-      <blockquote>
-        <div>名称：{{ blogInfo.websiteConfig.websiteName }}</div>
-        <div>简介：{{ blogInfo.websiteConfig.websiteIntro }}</div>
-        <div>头像：{{ blogInfo.websiteConfig.websiteAvatar }}</div>
-        <div>地址：{{ blogInfo.websiteConfig.websiteAddress }}</div>
-      </blockquote>
-      <div class="mt-5 mb-5">
-        需要交换友链的可在下方留言
+      <div v-else class="empty-state">暂无友链</div>
+
+      <div class="apply-card surface-card">
+        <p class="kicker">EXCHANGE</p>
+        <h2 class="section-title">添加友链</h2>
+        <p class="apply-tip">交换友链前请先添加本站信息。需要交换的可在下方留言，留言格式包含：名称、介绍、链接、头像。</p>
+        <div class="site-info-list">
+          <div class="site-info-row" v-for="row in siteInfoRows" :key="row.label">
+            <span class="info-label">{{ row.label }}</span>
+            <span class="info-value">{{ row.value }}</span>
+            <button type="button" class="copy-mini" @click="copyText(row.value, row.label)">复制</button>
+          </div>
+        </div>
+        <div class="apply-actions">
+          <button type="button" class="btn btn-primary btn-sm" @click="copyAll">一键复制本站信息</button>
+        </div>
       </div>
-      <blockquote class="mb-10">
-        友链信息展示需要，你的信息格式要包含：名称、介绍、链接、头像
-      </blockquote>
-      <!-- 评论 -->
-      <Comment :type="commentType" />
-    </v-card>
+
+      <div class="comment-section surface-card">
+        <Comment :type="commentType" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -54,32 +55,71 @@
 import { ref, computed, onMounted } from "vue";
 import axios from "axios";
 import { useBlogStore } from "@/store";
+import { useToast } from "@/components/toast/useToast";
 import Comment from "../../components/Comment.vue";
 
 const store = useBlogStore();
+const toast = useToast();
 
 const friendLinkList = ref([]);
 const commentType = ref(2);
 
+const siteInfoRows = computed(() => {
+  const cfg = store.blogInfo?.websiteConfig || {};
+  return [
+    { label: "名称", value: cfg.websiteName || "千里博客" },
+    { label: "简介", value: cfg.websiteIntro || "" },
+    { label: "头像", value: cfg.websiteAvatar || "" },
+    { label: "地址", value: cfg.websiteAddress || "https://www.macw.cc/" }
+  ];
+});
+
+function domainOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url || "";
+  }
+}
+
 function listFriendLink() {
   axios.get("/api/links").then(({ data }) => {
-    friendLinkList.value = data.data;
+    friendLinkList.value = data.data || [];
   });
 }
 
-const blogInfo = computed(() => {
-  return store.blogInfo;
-});
+async function writeClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+}
 
-const cover = computed(() => {
-  var c = "";
-  store.blogInfo.pageList.forEach(item => {
-    if (item.pageLabel == "link") {
-      c = item.pageCover;
-    }
-  });
-  return "background: url(" + c + ") center center / cover no-repeat";
-});
+async function copyText(text, label) {
+  if (!text) return;
+  try {
+    await writeClipboard(text);
+    toast({ type: "success", message: "已复制" + label });
+  } catch {
+    toast({ type: "error", message: "复制失败，请手动选择复制" });
+  }
+}
+
+async function copyAll() {
+  const text = siteInfoRows.value.map((r) => `${r.label}：${r.value}`).join("\n");
+  try {
+    await writeClipboard(text);
+    toast({ type: "success", message: "本站友链信息已复制" });
+  } catch {
+    toast({ type: "error", message: "复制失败，请手动复制" });
+  }
+}
 
 onMounted(() => {
   listFriendLink();
@@ -87,87 +127,33 @@ onMounted(() => {
 </script>
 
 <style scoped>
-blockquote {
-  line-height: 2;
-  margin: 0;
-  font-size: 15px;
-  border-left: 0.2rem solid #49b1f5;
-  padding: 10px 1rem !important;
-  background-color: #ecf7fe;
-  border-radius: 4px;
-}
-.link-title {
-  color: #344c67;
-  font-size: 21px;
-  font-weight: bold;
-  line-height: 2;
-}
-.link-container {
-  margin: 10px 10px 0;
-}
-.link-wrapper {
-  position: relative;
-  transition: all 0.3s;
-  border-radius: 8px;
-}
-.link-avatar {
-  margin-top: 5px;
-  margin-left: 10px;
-  transition: all 0.5s;
-}
-@media (max-width: 759px) {
-  .link-avatar {
-    margin-left: 30px;
-  }
-}
-.link-name {
-  text-align: center;
-  font-size: 1.25rem;
-  font-weight: bold;
-  z-index: 1000;
-}
-.link-intro {
-  text-align: center;
-  padding: 16px 10px;
-  height: 50px;
-  font-size: 13px;
-  color: #1f2d3d;
-  width: 100%;
-}
-.link-wrapper:hover a {
-  color: #fff;
-}
-.link-wrapper:hover .link-intro {
-  color: #fff;
-}
-.link-wrapper:hover .link-avatar {
-  transform: rotate(360deg);
-}
-.link-wrapper a {
-  color: #333;
-  text-decoration: none;
-  display: flex;
-  height: 100%;
-  width: 100%;
-}
-.link-wrapper:hover {
-  box-shadow: 0 2px 20px #49b1f5;
-}
-.link-wrapper:hover:before {
-  transform: scale(1);
-}
-.link-wrapper:before {
-  position: absolute;
-  border-radius: 8px;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background: #49b1f5 !important;
-  content: "";
-  transition-timing-function: ease-out;
-  transition-duration: 0.3s;
-  transition-property: transform;
-  transform: scale(0);
+.link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.link-card { padding: 22px; display: flex; gap: 16px; align-items: flex-start; }
+.link-card:hover { border-color: var(--accent); }
+.link-avatar { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 1px solid var(--line); flex-shrink: 0; background: var(--surface-soft); }
+.link-text { min-width: 0; flex: 1; }
+.link-name { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.link-intro { margin: 6px 0 10px; font-size: 13px; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.link-domain { font-family: var(--font-mono); font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.apply-card { margin-top: 36px; padding: 30px 32px; }
+.section-title { font-size: 22px; font-weight: 700; margin-top: 6px; }
+.apply-tip { margin: 10px 0 20px; font-size: 14px; color: var(--muted); line-height: 1.75; }
+.site-info-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.site-info-row { display: flex; align-items: center; gap: 14px; padding: 11px 16px; background: var(--surface-soft); border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.site-info-row:last-child { border-bottom: 0; }
+.info-label { width: 38px; flex-shrink: 0; font-weight: 600; color: var(--ink); }
+.info-value { flex: 1; min-width: 0; color: var(--ink-soft); word-break: break-all; font-family: var(--font-mono); font-size: 12.5px; }
+.copy-mini { flex-shrink: 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-soft); border-radius: 6px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.copy-mini:hover { border-color: var(--accent); color: var(--accent); }
+.apply-actions { margin-top: 18px; }
+
+.comment-section { margin-top: 24px; padding: 24px 28px 18px; }
+
+@media (max-width: 960px) { .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .link-grid { grid-template-columns: 1fr; }
+  .apply-card { padding: 22px 20px; }
+  .comment-section { padding: 18px 14px; }
 }
 </style>

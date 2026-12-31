@@ -1,196 +1,108 @@
 <template>
   <div>
-    <!-- banner -->
-    <div class="banner" :style="cover">
-      <h1 class="banner-title">关于我</h1>
-    </div>
-    <!-- 关于我内容 -->
-    <v-card class="blog-container">
-      <!-- 博主头像 -->
-      <div class="my-wrapper">
-        <v-avatar size="110">
-          <img class="author-avatar" :src="avatar" />
-        </v-avatar>
+    <section class="page-hero">
+      <div class="wrap page-hero-inner">
+        <p class="kicker">ABOUT ME</p>
+        <h1 class="page-title">关于我</h1>
+        <p class="page-desc">{{ websiteConfig.websiteIntro || '种一棵树最好的时间是十年前，或者现在！' }}</p>
       </div>
-      <!-- 介绍 -->
-      <div
-        ref="aboutRef"
-        class="about-content markdown-body"
-        v-html="aboutContent"
-      />
-    </v-card>
+    </section>
+
+    <div class="wrap page-body page-narrow">
+      <div class="profile-card surface-card">
+        <img class="profile-avatar" :src="websiteConfig.websiteAvatar || websiteConfig.userAvatar" alt="博主头像" />
+        <div class="profile-info">
+          <h2 class="profile-name">{{ websiteConfig.websiteAuthor || websiteConfig.websiteName || '清如许' }}</h2>
+          <p class="profile-sign">{{ websiteConfig.websiteIntro }}</p>
+          <div class="profile-links">
+            <a v-if="websiteConfig.github && isShowSocial('github')" :href="websiteConfig.github" target="_blank" rel="noopener noreferrer" class="social-link">GitHub ↗</a>
+            <a v-if="websiteConfig.gitee && isShowSocial('gitee')" :href="websiteConfig.gitee" target="_blank" rel="noopener noreferrer" class="social-link">Gitee ↗</a>
+            <router-link to="/message" class="social-link">给我留言 →</router-link>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-card surface-card">
+        <div ref="aboutRef" class="about-content markdown-body" v-html="aboutContent"></div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import Clipboard from "clipboard";
-import markdownToHtml from "../../utils/markdown";
 import axios from "axios";
+import markdownToHtml from "../../utils/markdown";
 import { useBlogStore } from "@/store";
 import { useToast } from "@/components/toast/useToast";
+import { useImagePreview } from "@/composables/useImagePreview";
 
 const store = useBlogStore();
 const toast = useToast();
+const preview = useImagePreview();
 
 const aboutRef = ref(null);
 const aboutContent = ref("");
 let clipboard = null;
-const imgList = ref([]);
+
+const websiteConfig = computed(() => store.blogInfo?.websiteConfig || {});
+
+function isShowSocial(name) {
+  const list = websiteConfig.value.socialUrlList;
+  return Array.isArray(list) ? list.includes(name) : true;
+}
+
+function onContentClick(e) {
+  if (e.target && e.target.tagName === "IMG" && aboutRef.value) {
+    e.preventDefault();
+    const nodes = Array.from(aboutRef.value.querySelectorAll("img"));
+    const imgs = nodes.map((img) => img.currentSrc || img.src);
+    const idx = nodes.indexOf(e.target);
+    preview.open(imgs, Math.max(0, idx));
+  }
+}
 
 function getAboutContent() {
   axios.get("/api/about").then(({ data }) => {
-    aboutContent.value = markdownToHtml(data.data);
+    aboutContent.value = markdownToHtml(data.data || "");
     nextTick(() => {
-      // 添加代码复制功能
+      if (!aboutRef.value) return;
       clipboard = new Clipboard(".copy-btn");
-      clipboard.on("success", () => {
-        toast({ type: "success", message: "复制成功" });
-      });
-      // 添加图片预览功能
-      if (aboutRef.value) {
-        const imgs = aboutRef.value.getElementsByTagName("img");
-        for (var i = 0; i < imgs.length; i++) {
-          imgList.value.push(imgs[i].src);
-          imgs[i].addEventListener("click", function(e) {
-            previewImg(e.target.currentSrc);
-          });
+      clipboard.on("success", (e) => {
+        if (aboutRef.value.contains(e.trigger)) {
+          toast({ type: "success", message: "代码复制成功" });
         }
-      }
+      });
+      aboutRef.value.addEventListener("click", onContentClick);
     });
   });
 }
-
-function previewImg(img) {
-  // TODO: Vue3 migration - $imagePreview removed, use basic preview
-  window.open(img, "_blank");
-}
-
-const avatar = computed(() => {
-  return store.blogInfo.websiteConfig.websiteAvatar;
-});
-
-const cover = computed(() => {
-  var c = "";
-  store.blogInfo.pageList.forEach(item => {
-    if (item.pageLabel == "about") {
-      c = item.pageCover;
-    }
-  });
-  return "background: url(" + c + ") center center / cover no-repeat";
-});
 
 onMounted(() => {
   getAboutContent();
 });
 
 onUnmounted(() => {
-  if (clipboard) {
-    clipboard.destroy();
-  }
+  if (clipboard) clipboard.destroy();
+  if (aboutRef.value) aboutRef.value.removeEventListener("click", onContentClick);
 });
 </script>
 
 <style scoped>
-.about-content {
-  word-break: break-word;
-  line-height: 1.8;
-}
-.my-wrapper {
-  text-align: center;
-}
-.author-avatar {
-  transition: all 0.5s;
-}
-.author-avatar:hover {
-  transform: rotate(360deg);
-}
-</style>
+.profile-card { padding: 28px 32px; display: flex; align-items: center; gap: 26px; margin-bottom: 22px; }
+.profile-avatar { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); flex-shrink: 0; }
+.profile-name { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.profile-sign { margin: 8px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 18px; }
+.social-link { font-size: 13.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.social-link:hover { text-decoration: underline; }
+.about-card { padding: 32px 38px 36px; }
+.about-content { word-break: break-word; line-height: 1.85; }
+.about-content :deep(img) { cursor: zoom-in; border-radius: 8px; }
 
-<style lang="scss">
-pre.hljs {
-  padding: 12px 2px 12px 40px !important;
-  border-radius: 5px !important;
-  position: relative;
-  font-size: 14px !important;
-  line-height: 22px !important;
-  overflow: hidden !important;
-  &:hover .copy-btn {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-  code {
-    display: block !important;
-    margin: 0 10px !important;
-    overflow-x: auto !important;
-    &::-webkit-scrollbar {
-      z-index: 11;
-      width: 6px;
-    }
-    &::-webkit-scrollbar:horizontal {
-      height: 6px;
-    }
-    &::-webkit-scrollbar-thumb {
-      border-radius: 5px;
-      width: 6px;
-      background: #666;
-    }
-    &::-webkit-scrollbar-corner,
-    &::-webkit-scrollbar-track {
-      background: #1e1e1e;
-    }
-    &::-webkit-scrollbar-track-piece {
-      background: #1e1e1e;
-      width: 6px;
-    }
-  }
-  .line-numbers-rows {
-    position: absolute;
-    pointer-events: none;
-    top: 12px;
-    bottom: 12px;
-    left: 0;
-    font-size: 100%;
-    width: 40px;
-    text-align: center;
-    letter-spacing: -1px;
-    border-right: 1px solid rgba(0, 0, 0, 0.66);
-    user-select: none;
-    counter-reset: linenumber;
-    span {
-      pointer-events: none;
-      display: block;
-      counter-increment: linenumber;
-      &:before {
-        content: counter(linenumber);
-        color: #999;
-        display: block;
-        text-align: center;
-      }
-    }
-  }
-  b.name {
-    position: absolute;
-    top: 7px;
-    right: 45px;
-    z-index: 1;
-    color: #999;
-    pointer-events: none;
-  }
-  .copy-btn {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    z-index: 1;
-    color: #ccc;
-    background-color: #525252;
-    border-radius: 6px;
-    display: none;
-    font-size: 14px;
-    width: 32px;
-    height: 24px;
-    outline: none;
-  }
+@media (max-width: 640px) {
+  .profile-card { flex-direction: column; align-items: flex-start; padding: 24px 20px; }
+  .about-card { padding: 22px 20px 28px; }
 }
 </style>

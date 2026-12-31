@@ -1,119 +1,67 @@
 <template>
   <div>
-    <!-- banner -->
-    <div class="banner" :style="cover">
-      <h1 class="banner-title">相册</h1>
-    </div>
-    <!-- 相册内容 -->
-    <v-card class="blog-container">
-      <v-row>
-        <v-col :md="6" v-for="item of photoAlbumList" :key="item.id">
-          <div class="album-item">
-            <v-img class="album-cover" :src="item.albumCover" />
-            <router-link :to="'/albums/' + item.id" class="album-wrapper">
-              <div class="album-name">{{ item.albumName }}</div>
-              <div class="album-desc">{{ item.albumDesc }}</div>
-            </router-link>
+    <section class="page-hero">
+      <div class="wrap page-hero-inner">
+        <p class="kicker">PHOTO ALBUMS</p>
+        <h1 class="page-title">相册</h1>
+        <p class="page-desc">共 {{ photoAlbumList.length }} 个相册，用照片记录去过的地方与生活切片。</p>
+      </div>
+    </section>
+
+    <div class="wrap page-body">
+      <div v-if="photoAlbumList.length" class="album-grid">
+        <router-link
+          v-for="item in photoAlbumList"
+          :key="item.id"
+          :to="'/albums/' + item.id"
+          class="album-card surface-card lift-card"
+        >
+          <div class="album-cover-wrap">
+            <img class="album-cover" :src="item.albumCover" :alt="item.albumName" loading="lazy" />
           </div>
-        </v-col>
-      </v-row>
-    </v-card>
+          <div class="album-info">
+            <div class="album-name">{{ item.albumName }}</div>
+            <p class="album-desc">{{ item.albumDesc || '点击进入查看相册照片' }}</p>
+            <span class="album-more">查看相册 <i class="i-arrow" aria-hidden="true">→</i></span>
+          </div>
+        </router-link>
+      </div>
+      <div v-else class="empty-state">{{ loading ? '正在加载相册…' : '暂无相册' }}</div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import axios from "axios";
-import { useBlogStore } from "@/store";
-
-const store = useBlogStore();
 
 const photoAlbumList = ref([]);
-
-function listPhotoAlbums() {
-  axios.get("/api/photos/albums").then(({ data }) => {
-    photoAlbumList.value = data.data;
-  });
-}
-
-const cover = computed(() => {
-  var c = "";
-  store.blogInfo.pageList.forEach(item => {
-    if (item.pageLabel == "album") {
-      c = item.pageCover;
-    }
-  });
-  return "background: url(" + c + ") center center / cover no-repeat";
-});
+const loading = ref(true);
 
 onMounted(() => {
-  listPhotoAlbums();
+  axios
+    .get("/api/photos/albums")
+    .then(({ data }) => {
+      photoAlbumList.value = data.data || [];
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 });
 </script>
 
 <style scoped>
-.album-item {
-  overflow: hidden;
-  position: relative;
-  cursor: pointer;
-  background: #000;
-  border-radius: 0.5rem !important;
-}
-.album-cover {
-  position: relative;
-  max-width: none;
-  width: calc(100% + 1.25rem);
-  height: 250px;
-  opacity: 0.8;
-  transition: opacity 0.35s, transform 0.35s;
-  transform: translate3d(-10px, 0, 0);
-  object-fit: cover;
-}
-.album-wrapper {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 1.8rem 2rem;
-  color: #fff !important;
-}
-.album-item:hover .album-cover {
-  transform: translate3d(0, 0, 0);
-  opacity: 0.4;
-}
-.album-item:hover .album-name:after {
-  transform: translate3d(0, 0, 0);
-}
-.album-item:hover .album-desc {
-  opacity: 1;
-  filter: none;
-  transform: translate3d(0, 0, 0);
-}
-.album-name {
-  font-weight: bold;
-  font-size: 1.25rem;
-  overflow: hidden;
-  padding: 0.7rem 0;
-  position: relative;
-}
-.album-name:after {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: #fff;
-  content: "";
-  transition: transform 0.35s;
-  transform: translate3d(-101%, 0, 0);
-}
-.album-desc {
-  margin: 0;
-  padding: 0.4rem 0 0;
-  line-height: 1.5;
-  opacity: 0;
-  transition: opacity 0.35s, transform 0.35s;
-  transform: translate3d(100%, 0, 0);
-}
+.album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.album-card { overflow: hidden; display: flex; flex-direction: column; }
+.album-card:hover { border-color: var(--accent); }
+.album-cover-wrap { aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-soft); }
+.album-cover { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+.album-card:hover .album-cover { transform: scale(1.05); }
+.album-info { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+.album-name { font-size: 18px; font-weight: 700; color: var(--ink); }
+.album-desc { margin: 8px 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.album-more { margin-top: auto; font-size: 13px; font-weight: 600; color: var(--accent); }
+
+@media (max-width: 960px) { .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .album-grid { grid-template-columns: 1fr; } }
 </style>

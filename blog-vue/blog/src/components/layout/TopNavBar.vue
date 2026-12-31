@@ -1,154 +1,104 @@
 <template>
-  <v-app-bar app :class="navClass" hide-on-scroll flat height="60">
-    <!-- 手机端导航栏 -->
-    <div class="d-md-none nav-mobile-container">
-      <div style="font-size:18px;font-weight:bold">
-        <router-link to="/">
-          {{ blogInfo.websiteConfig.websiteAuthor }}
-        </router-link>
-      </div>
-      <div style="margin-left:auto">
-        <a @click="openSearch"><i class="iconfont iconsousuo"/></a>
-        <a @click="openDrawer" style="margin-left:10px;font-size:20px">
-          <i class="iconfont iconhanbao" />
-        </a>
-      </div>
-    </div>
-    <!-- 电脑导航栏 -->
-    <div class="d-md-block d-none nav-container">
-      <div class="float-left blog-title">
-        <router-link to="/">
-          {{ blogInfo.websiteConfig.websiteAuthor }}
-        </router-link>
-      </div>
-      <div class="float-right nav-title">
+  <header class="site-header" :class="{ scrolled }">
+    <div class="wrap header-inner">
+      <router-link to="/" class="brand" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true">{{ brandMark }}</span>
+        <span class="brand-name">{{ websiteName }}</span>
+        <span class="brand-domain">{{ domainText }}</span>
+      </router-link>
 
-        <div class="menus-item">
-          <router-link class="menu-btn" to="/">
-            <i class="iconfont iconzhuye" /> 首页
-          </router-link>
-        </div>
-        <div class="menus-item">
-          <v-menu open-on-hover offset-y>
-            <template v-slot:activator="{ props }">
-              <a class="menu-btn" v-bind="props">
-                <i class="iconfont iconfaxian" /> 发现
-                <i class="iconfont iconxiangxia2 expand" />
-              </a>
-            </template>
-            <v-list class="nav-dropdown-list" density="compact">
-              <v-list-item to="/archives" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconguidang" /> 归档</v-list-item-title>
-              </v-list-item>
-              <v-list-item to="/categories" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconfenlei" /> 分类</v-list-item-title>
-              </v-list-item>
-              <v-list-item to="/tags" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconbiaoqian" /> 标签</v-list-item-title>
-              </v-list-item>
-            </v-list>
-          </v-menu>
-        </div>
-        <div class="menus-item">
-          <v-menu open-on-hover offset-y>
-            <template v-slot:activator="{ props }">
-              <a class="menu-btn" v-bind="props">
-                <i class="iconfont iconqita" /> 杂谈
-                <i class="iconfont iconxiangxia2 expand" />
-              </a>
-            </template>
-            <v-list class="nav-dropdown-list" density="compact">
-              <v-list-item to="/albums" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconxiangce1" /> 相册</v-list-item-title>
-              </v-list-item>
-              <v-list-item to="/talks" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconpinglun" /> 说说</v-list-item-title>
-              </v-list-item>
-            </v-list>
-          </v-menu>
-        </div>
-        <div class="menus-item">
-          <v-menu open-on-hover offset-y>
-            <template v-slot:activator="{ props }">
-              <a class="menu-btn" v-bind="props">
-                <i class="iconfont iconhanbao" /> 网盘
-                <i class="iconfont iconxiangxia2 expand" />
-              </a>
-            </template>
-            <v-list class="nav-dropdown-list" density="compact">
-              <v-list-item href="https://cloud.henaumcw.top/" target="_blank" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconhanbao" /> Cloud</v-list-item-title>
-              </v-list-item>
-              <v-list-item href="https://yun.macw.cc/" target="_blank" class="nav-dropdown-item">
-                <v-list-item-title><i class="iconfont iconhanbao" /> File</v-list-item-title>
-              </v-list-item>
-            </v-list>
-          </v-menu>
-        </div>
-        <div class="menus-item">
-          <router-link class="menu-btn" to="/links">
-            <i class="iconfont iconlianjie" /> 友链
-          </router-link>
-        </div>
-        <div class="menus-item">
-          <router-link class="menu-btn" to="/about">
-            <i class="iconfont iconzhifeiji" /> 关于
-          </router-link>
-        </div>
-        <div class="menus-item">
-          <router-link class="menu-btn" to="/message">
-            <i class="iconfont iconpinglunzu" /> 留言
-          </router-link>
-        </div>
-        <div class="menus-item">
-          <router-link class="menu-btn" to="/clawdchat">
-            <i class="iconfont iconfaxian" /> 社区
-          </router-link>
-        </div>
-        <div class="menus-item">
-          <a
-            class="menu-btn"
-            v-if="!store.avatar"
-            @click="openLogin"
+      <nav class="nav-desktop" aria-label="主导航">
+        <router-link
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :class="{ active: isActive(item.to) }"
+        >{{ item.label }}</router-link>
+
+        <div
+          ref="moreRef"
+          class="nav-more"
+          @mouseenter="moreOpen = true"
+          @mouseleave="moreOpen = false"
+        >
+          <button
+            type="button"
+            class="nav-link nav-more-btn"
+            :class="{ active: isMoreActive }"
+            :aria-expanded="moreOpen"
+            aria-haspopup="true"
+            @click="moreOpen = !moreOpen"
           >
-            <i class="iconfont icondenglu" /> 登录
-          </a>
-          <template v-else>
-            <v-menu open-on-hover offset-y>
-              <template v-slot:activator="{ props }">
-                <img
-                  class="user-avatar"
-                  :src="store.avatar"
-                  height="30"
-                  width="30"
-                  v-bind="props"
-                />
-              </template>
-              <v-list class="nav-dropdown-list" density="compact">
-                <v-list-item to="/user" class="nav-dropdown-item">
-                  <v-list-item-title><i class="iconfont icongerenzhongxin" /> 个人中心</v-list-item-title>
-                </v-list-item>
-                <v-list-item @click="logout" class="nav-dropdown-item">
-                  <v-list-item-title><i class="iconfont icontuichu" /> 退出</v-list-item-title>
-                </v-list-item>
-              </v-list>
-            </v-menu>
-          </template>
+            更多
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <Transition name="dd-fade">
+            <div v-show="moreOpen" class="more-dropdown" @click="moreOpen = false">
+              <router-link to="/message" class="dd-item">留言板</router-link>
+              <router-link to="/clawdchat" class="dd-item">虾聊社区</router-link>
+              <div class="dd-sep" role="separator"></div>
+              <a href="https://yun.macw.cc/" target="_blank" rel="noopener noreferrer" class="dd-item">File 网盘 <span class="ext">↗</span></a>
+            </div>
+          </Transition>
         </div>
-        <div class="menus-item">
-          <a class="menu-btn" @click="openSearch">
-            <i class="iconfont iconsousuo" /> 搜索
-          </a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" type="button" aria-label="搜索文章" title="搜索" @click="openSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          :aria-label="isDark ? '切换为浅色模式' : '切换为深色模式'"
+          :title="isDark ? '切换为浅色模式' : '切换为深色模式'"
+          @click="toggleTheme"
+        >
+          <svg v-if="!isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+
+        <template v-if="!store.userId">
+          <button type="button" class="login-pill" @click="openLogin">登录</button>
+        </template>
+        <div v-else class="user-menu-wrap" ref="userMenuRef" @mouseenter="userMenuOpen = true" @mouseleave="userMenuOpen = false">
+          <button
+            type="button"
+            class="user-avatar-btn"
+            :aria-expanded="userMenuOpen"
+            aria-label="用户菜单"
+            @click="userMenuOpen = !userMenuOpen"
+          >
+            <img :src="store.avatar || blogInfo.websiteConfig.websiteAvatar" alt="用户头像" />
+          </button>
+          <Transition name="dd-fade">
+            <div v-show="userMenuOpen" class="more-dropdown user-dropdown" @click="userMenuOpen = false">
+              <router-link to="/user" class="dd-item">个人中心</router-link>
+              <button type="button" class="dd-item dd-btn" @click.stop="logout">退出登录</button>
+            </div>
+          </Transition>
         </div>
+
+        <button
+          class="icon-btn menu-btn"
+          type="button"
+          :aria-label="store.drawer ? '关闭菜单' : '打开菜单'"
+          :aria-expanded="store.drawer"
+          @click="store.drawer = !store.drawer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </div>
     </div>
-  </v-app-bar>
+  </header>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useBlogStore } from "@/store";
+import { useThemeMode } from "@/composables/useThemeMode";
 import { useToast } from "@/components/toast/useToast";
 import axios from "axios";
 
@@ -156,29 +106,48 @@ const store = useBlogStore();
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
+const { isDark, toggle: toggleTheme } = useThemeMode();
 
-const navClass = ref("");
+const scrolled = ref(false);
+const moreOpen = ref(false);
+const userMenuOpen = ref(false);
+const moreRef = ref(null);
+const userMenuRef = ref(null);
+
+const navItems = [
+  { label: "首页", to: "/" },
+  { label: "文章", to: "/articles" },
+  { label: "归档", to: "/archives" },
+  { label: "分类", to: "/categories" },
+  { label: "标签", to: "/tags" },
+  { label: "说说", to: "/talks" },
+  { label: "相册", to: "/albums" },
+  { label: "友链", to: "/links" },
+  { label: "关于", to: "/about" },
+];
 
 const blogInfo = computed(() => store.blogInfo);
-
-function scroll() {
-  let scrollTop =
-    window.pageYOffset ||
-    document.documentElement.scrollTop ||
-    document.body.scrollTop;
-  if (scrollTop > 60) {
-    navClass.value = "nav-fixed";
-  } else {
-    navClass.value = "nav";
+const websiteConfig = computed(() => blogInfo.value.websiteConfig || {});
+const websiteName = computed(() => websiteConfig.value.websiteName || "千里博客");
+const brandMark = computed(() => websiteName.value.slice(0, 1) || "千");
+const domainText = computed(() => {
+  try {
+    const u = websiteConfig.value.websiteAddress || "https://www.macw.cc";
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch (e) {
+    return "macw.cc";
   }
+});
+
+const isMoreActive = computed(() => ["/message", "/clawdchat"].includes(route.path));
+
+function isActive(to) {
+  if (to === "/") return route.path === "/";
+  return route.path === to || route.path.startsWith(to + "/");
 }
 
 function openSearch() {
   store.searchFlag = true;
-}
-
-function openDrawer() {
-  store.drawer = true;
 }
 
 function openLogin() {
@@ -186,162 +155,220 @@ function openLogin() {
 }
 
 function logout() {
-  if (route.path === "/user") {
-    router.go(-1);
-  }
+  userMenuOpen.value = false;
   axios.get("/api/logout").then(({ data }) => {
     if (data.flag) {
       store.logout();
       toast({ type: "success", message: "注销成功" });
+      if (route.path === "/user") router.push("/");
     } else {
       toast({ type: "error", message: data.message });
     }
+  }).catch(() => {
+    toast({ type: "error", message: "注销失败，请稍后重试" });
   });
 }
 
+function onScroll() {
+  scrolled.value = window.scrollY > 8;
+}
+
+function onDocClick(e) {
+  if (moreRef.value && !moreRef.value.contains(e.target)) moreOpen.value = false;
+  if (userMenuRef.value && !userMenuRef.value.contains(e.target)) userMenuOpen.value = false;
+}
+
+function onKeydown(e) {
+  if (e.key === "Escape") {
+    moreOpen.value = false;
+    userMenuOpen.value = false;
+  }
+}
+
 onMounted(() => {
-  // 初始化导航栏状态：刷新时浏览器可能恢复滚动位置但不再触发 scroll 事件，
-  // 且留言板等满屏页面窗口无法滚动，必须主动算一次初始值
-  scroll();
-  window.addEventListener("scroll", scroll, { passive: true });
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  document.addEventListener("click", onDocClick);
+  document.addEventListener("keydown", onKeydown);
 });
 
 onUnmounted(() => {
-  window.removeEventListener("scroll", scroll);
+  window.removeEventListener("scroll", onScroll);
+  document.removeEventListener("click", onDocClick);
+  document.removeEventListener("keydown", onKeydown);
 });
 </script>
 
 <style scoped>
-i {
-  margin-right: 4px;
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  background: rgba(247, 246, 242, 0.88);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: saturate(150%) blur(14px);
+  backdrop-filter: saturate(150%) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .3s ease, background-color .3s ease;
 }
-.nav {
-  background: rgba(0, 0, 0, 0) !important;
-}
-.nav-container {
-  font-size: 14px;
-  width: 100%;
-  height: 100%;
-}
-.nav-mobile-container {
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-.blog-title,
-.nav-title {
-  display: flex;
-  align-items: center;
-  height: 100%;
-}
-.blog-title a {
-  font-size: 18px;
-  font-weight: bold;
-}
-</style>
+.site-header.scrolled { border-bottom-color: var(--line); }
 
-<style>
-/* TopNavBar global styles - unscoped for dropdown to work */
-.v-toolbar,
-.v-toolbar__content,
-.v-toolbar__extension {
-  overflow: visible !important;
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--header-h);
 }
-.v-toolbar .blog-title a {
-  color: #eee !important;
+
+.brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  flex: none;
+  transition: transform .3s var(--ease);
 }
-.v-toolbar.nav-fixed{
-  background: rgba(255, 255, 255, 0.95) !important;
-  box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-.v-theme--dark .v-toolbar.nav-fixed{
-  background: rgba(18, 18, 18, 0.95) !important;
-}
-.v-theme--dark .v-toolbar.nav-fixed a {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-.v-toolbar.nav-fixed .blog-title a,
-.v-app-bar.nav-fixed .blog-title a {
-  color: #4c4948 !important;
-}
-.v-toolbar.nav-fixed .menu-btn,
-.v-app-bar.nav-fixed .menus-item .menu-btn,
-.v-app-bar.nav-fixed .menus-item > a,
-.v-app-bar.nav-fixed .nav-title a {
-  color: #4c4948 !important;
-}
-.v-toolbar.nav-fixed .menu-btn:hover,
-.v-app-bar.nav-fixed .menus-item .menu-btn:hover,
-.v-app-bar.nav-fixed .menus-item > a:hover,
-.v-app-bar.nav-fixed .nav-title a:hover {
-  color: #49b1f5 !important;
-}
-.v-toolbar .menus-item {
+.brand:hover .brand-mark { transform: rotate(-6deg); }
+.brand-name { font-weight: 800; font-size: 16.5px; letter-spacing: .01em; white-space: nowrap; }
+.brand-domain { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); letter-spacing: .04em; white-space: nowrap; }
+
+.nav-desktop { display: flex; align-items: center; gap: clamp(14px, 1.7vw, 26px); }
+.nav-link {
   position: relative;
-  display: inline-block;
-  margin: 0 0 0 0.875rem;
-}
-.v-toolbar .menus-item > a {
-  color: #eee !important;
-  transition: all 0.2s;
-}
-.v-toolbar.nav-fixed .menus-item > a,
-.v-app-bar.nav-fixed .menus-item > a {
-  color: #4c4948 !important;
-}
-.v-toolbar .menus-item a:after {
-  position: absolute;
-  bottom: -5px;
-  left: 0;
-  z-index: -1;
-  width: 0;
-  height: 3px;
-  background-color: #80c8f8;
-  content: "";
-  transition: all 0.3s ease-in-out;
-}
-.v-toolbar .menu-btn:hover:after {
-  width: 100%;
-}
-.v-toolbar .user-avatar {
+  padding: 8px 0;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  transition: color .2s ease;
+  white-space: nowrap;
+  background: none;
+  border: 0;
   cursor: pointer;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .28s var(--ease);
+}
+.nav-link:hover, .nav-link.active { color: var(--ink); }
+.nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+.nav-link.active { font-weight: 600; }
+.nav-more-btn { display: inline-flex; align-items: center; gap: 4px; }
+
+.nav-more, .user-menu-wrap { position: relative; }
+.more-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 168px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 14px 40px rgba(15, 15, 15, 0.10);
+  z-index: 1000;
+}
+.more-dropdown::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
+}
+.dd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  text-align: left;
+}
+.dd-item:hover { background: var(--surface-soft); color: var(--accent); }
+.dd-sep { height: 1px; background: var(--line); margin: 5px 8px; }
+.ext { color: var(--muted); font-size: 12px; }
+.dd-btn { cursor: pointer; border: 0; background: none; }
+
+.header-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease;
+}
+.icon-btn:hover { background: var(--surface); color: var(--ink); }
+.icon-btn svg { width: 19px; height: 19px; }
+
+.login-pill {
+  margin-left: 4px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+.login-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+.user-avatar-btn {
+  margin-left: 4px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
 }
-/* Dropdown menu styles using v-menu */
-.nav-dropdown-list {
-  background: #fff !important;
-  border-radius: 6px !important;
-  padding: 6px 0 !important;
-  box-shadow: 0 5px 20px -4px rgba(0, 0, 0, 0.5) !important;
-  min-width: 120px !important;
+.user-avatar-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+.menu-btn { display: none; }
+
+.dd-fade-enter-active, .dd-fade-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.dd-fade-enter-from, .dd-fade-leave-to { opacity: 0; transform: translateY(-4px); }
+
+@media (max-width: 1240px) {
+  .brand-domain { display: none; }
 }
-.nav-dropdown-item {
-  min-height: 36px !important;
-  padding: 4px 20px !important;
+
+@media (max-width: 1060px) {
+  .nav-desktop { display: none; }
+  .menu-btn { display: grid; }
+  .brand-domain { display: inline; }
 }
-.nav-dropdown-item .v-list-item-title {
-  color: #4c4948 !important;
-  font-size: 14px !important;
-  white-space: nowrap !important;
-}
-.nav-dropdown-item:hover {
-  background: #4ab1f4 !important;
-}
-.nav-dropdown-item:hover .v-list-item-title {
-  color: #fff !important;
-}
-.v-theme--dark .nav-dropdown-list {
-  background: #2c2c2c !important;
-}
-.v-theme--dark .nav-dropdown-item .v-list-item-title {
-  color: rgba(255, 255, 255, 0.85) !important;
-}
-.v-theme--dark .nav-dropdown-item:hover {
-  background: #4ab1f4 !important;
-}
-.v-theme--dark .nav-dropdown-item:hover .v-list-item-title {
-  color: #fff !important;
+
+@media (max-width: 640px) {
+  .brand-domain { display: none; }
+  .brand-name { font-size: 15.5px; }
+  .login-pill { padding: 0 12px; height: 34px; font-size: 13px; }
+  .icon-btn { width: 38px; height: 38px; }
 }
 </style>

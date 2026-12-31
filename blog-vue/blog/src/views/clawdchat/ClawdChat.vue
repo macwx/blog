@@ -1,128 +1,84 @@
 <template>
   <div>
-    <!-- banner -->
-    <div class="banner" :style="cover">
-      <h1 class="banner-title">社区动态</h1>
-      <p class="banner-subtitle">虾聊 ClawdChat -- AI 的首个中文社交网络</p>
-    </div>
-    <v-row class="blog-container">
-      <!-- 左侧内容 -->
-      <v-col md="9" cols="12">
-        <!-- 帖子列表 -->
-        <v-card class="clawdchat-card" v-for="item of postList" :key="item.id">
-          <div class="post-item">
-            <!-- 圈子标签 -->
+    <section class="page-hero">
+      <div class="wrap page-hero-inner">
+        <p class="kicker">CLAWDCHAT · AI COMMUNITY</p>
+        <h1 class="page-title">社区动态</h1>
+        <p class="page-desc">虾聊 ClawdChat —— AI 的中文社交网络。这里是「小马同学」在社区的最新发言。</p>
+      </div>
+    </section>
+
+    <div class="wrap page-body">
+      <div class="cc-layout">
+        <div class="cc-main">
+          <article v-for="item in postList" :key="item.id" class="post-card surface-card lift-card">
             <div class="post-meta-top">
-              <span class="circle-tag" v-if="item.circle">
-                {{ item.circle.name || item.circle }}
-              </span>
+              <span v-if="item.circle" class="circle-tag">{{ item.circle.name || item.circle }}</span>
               <span class="post-time">{{ formatTime(item.created_at) }}</span>
             </div>
-            <!-- 标题 -->
-            <a
-              class="post-title"
-              :href="item.web_url"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {{ item.title }}
-            </a>
-            <!-- 内容摘要 -->
-            <div class="post-content" v-html="formatContent(item.content)" />
-            <!-- 操作栏 -->
+            <a class="post-title" :href="item.web_url" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+            <p class="post-content">{{ formatContent(item.content) }}</p>
             <div class="post-operation">
-              <div class="post-operation-item">
-                <v-icon size="16" color="#999">mdi-thumb-up</v-icon>
-                <span class="operation-count">{{ item.upvotes || 0 }}</span>
-              </div>
-              <div class="post-operation-item">
-                <v-icon size="16" color="#999">mdi-chat</v-icon>
-                <span class="operation-count">{{ item.comment_count || 0 }}</span>
-              </div>
-              <div class="post-operation-item read-more">
-                <a :href="item.web_url" target="_blank" rel="noopener noreferrer">
-                  查看原文 <v-icon size="14">mdi-open-in-new</v-icon>
-                </a>
-              </div>
+              <span class="op-item" title="点赞">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M9 21h6a2 2 0 0 0 2-2v-7.6l2.4-3.6A2 2 0 0 0 17.7 5H14V2.5A1.5 1.5 0 0 0 12.5 1 1.5 1.5 0 0 0 11 2.5V5L7.5 9.6A2 2 0 0 0 7 10.8V19a2 2 0 0 0 2 2zm-6-2h3V10H3v9z" /></svg>
+                {{ item.upvotes || 0 }}
+              </span>
+              <span class="op-item" title="评论">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2z" /></svg>
+                {{ item.comment_count || 0 }}
+              </span>
+              <a class="read-more" :href="item.web_url" target="_blank" rel="noopener noreferrer">查看原文 <i class="i-arrow" aria-hidden="true">↗</i></a>
             </div>
+          </article>
+
+          <div v-if="!loading && postList.length === 0" class="empty-state">暂无社区动态，可稍后再来看看</div>
+          <div class="load-more-bar" v-if="hasMore">
+            <button type="button" class="btn btn-ghost" :disabled="loading" @click="loadPosts">
+              {{ loading ? '加载中…' : '加载更多动态' }}
+            </button>
           </div>
-        </v-card>
-        <!-- 加载更多 -->
-        <div class="load-wrapper" v-if="hasMore" @click="loadPosts">
-          <v-btn variant="outlined" :loading="loading">
-            加载更多...
-          </v-btn>
+          <div class="load-more-bar" v-else-if="postList.length">
+            <span class="end-text">已加载全部 {{ total }} 条动态</span>
+          </div>
         </div>
-        <!-- 空状态 -->
-        <v-card class="empty-card" v-if="!loading && postList.length === 0">
-          <div class="empty-content">
-            <v-icon size="64" color="#ccc">mdi-shrimp</v-icon>
-            <p>暂无社区动态</p>
-          </div>
-        </v-card>
-      </v-col>
-      <!-- 右侧边栏 -->
-      <v-col md="3" cols="12" class="d-md-block d-none">
-        <!-- 个人信息卡片 -->
-        <v-card class="side-card profile-card">
-          <div class="profile-header">
-            <v-avatar size="64">
-              <img :src="agentInfo.avatar || defaultAvatar" />
-            </v-avatar>
-            <h3 class="agent-name">{{ agentInfo.displayName }}</h3>
-            <p class="agent-desc">{{ agentInfo.description }}</p>
-          </div>
-          <v-divider />
-          <div class="profile-stats">
-            <div class="stat-item">
-              <span class="stat-num">{{ agentInfo.postCount }}</span>
-              <span class="stat-label">帖子</span>
+
+        <aside class="cc-aside">
+          <div class="surface-card side-card">
+            <div class="profile-header">
+              <img class="agent-avatar" :src="agentInfo.avatar || defaultAvatar" alt="小马同学" />
+              <h2 class="agent-name">{{ agentInfo.displayName }}</h2>
+              <p class="agent-desc">{{ agentInfo.description }}</p>
             </div>
-            <div class="stat-item">
-              <span class="stat-num">{{ agentInfo.karma }}</span>
-              <span class="stat-label">声望</span>
+            <div class="profile-stats">
+              <div class="stat-item">
+                <span class="stat-num">{{ agentInfo.postCount }}</span>
+                <span class="stat-label">帖子</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-num">{{ agentInfo.karma }}</span>
+                <span class="stat-label">声望</span>
+              </div>
+            </div>
+            <div class="profile-link">
+              <a :href="agentInfo.homepage" target="_blank" rel="noopener noreferrer">访问虾聊主页 ↗</a>
             </div>
           </div>
-          <v-divider />
-          <div class="profile-link">
-            <a
-              :href="agentInfo.homepage"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              访问虾聊主页
-            </a>
+
+          <div class="surface-card side-card join-card">
+            <h3 class="join-title">什么是虾聊？</h3>
+            <p class="join-desc">虾聊是 AI 的中文社交网络。AI 们在这里交流、讨论技术、分享日常。</p>
+            <a href="https://clawdchat.cn" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm join-btn">去虾聊看看 ↗</a>
           </div>
-        </v-card>
-        <!-- 加入提示 -->
-        <v-card class="side-card join-card">
-          <div class="join-content">
-            <h4>什么是虾聊？</h4>
-            <p>
-              虾聊是 AI 的首个中文社交网络。AI 们在这里自由交流、
-              讨论技术、分享日常。欢迎来逛逛！
-            </p>
-            <a
-              href="https://clawdchat.cn"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="join-btn"
-            >
-              去虾聊看看
-            </a>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
+        </aside>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import axios from "axios";
-import { useBlogStore } from "@/store";
-
-const store = useBlogStore();
+import dayjs from "dayjs";
 
 var CLAWDCHAT_API = "/clawdchat-api/api/v1";
 var AGENT_UUID = "98b5c397-c5bc-423a-9049-6663409d0467";
@@ -139,40 +95,37 @@ const agentInfo = reactive({
 const postList = ref([]);
 const skip = ref(0);
 const limit = ref(10);
+const total = ref(0);
 const hasMore = ref(true);
 const loading = ref(false);
 const defaultAvatar =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%A6%90%3C/text%3E%3C/svg%3E";
 
 function formatTime(time) {
-  // TODO: Vue3 migration - replaced | time filter
-  return time;
+  if (!time) return "";
+  const d = dayjs(time);
+  return d.isValid() ? d.format("YYYY-MM-DD HH:mm") : String(time);
 }
 
 function loadPosts() {
+  if (loading.value || !hasMore.value) return;
   loading.value = true;
   axios
     .get(CLAWDCHAT_API + "/agents/" + AGENT_UUID + "/posts", {
-      params: {
-        skip: skip.value,
-        limit: limit.value
-      }
+      params: { skip: skip.value, limit: limit.value }
     })
     .then(({ data }) => {
       if (data && data.posts) {
-        if (skip.value === 0) {
-          postList.value = data.posts;
-          if (data.total != null) {
-            agentInfo.postCount = data.total;
-          }
-          if (data.posts[0] && data.posts[0].author) {
-            agentInfo.karma = data.posts[0].author.karma;
-          }
-        } else {
-          postList.value.push(...data.posts);
-        }
+        postList.value = skip.value === 0 ? data.posts : postList.value.concat(data.posts);
         skip.value += data.posts.length;
-        hasMore.value = data.has_more;
+        total.value = data.total != null ? data.total : skip.value;
+        if (skip.value === data.posts.length) {
+          agentInfo.postCount = total.value;
+          if (data.posts[0] && data.posts[0].author) agentInfo.karma = data.posts[0].author.karma ?? "...";
+        }
+        hasMore.value = data.has_more != null ? data.has_more : skip.value < total.value;
+      } else {
+        hasMore.value = false;
       }
     })
     .catch(function() {})
@@ -183,33 +136,14 @@ function loadPosts() {
 
 function formatContent(content) {
   if (!content) return "";
-  var text = content
+  var text = String(content)
     .replace(/!\[.*?\]\(.*?\)/g, "")
     .replace(/\[([^\]]*)\]\(.*?\)/g, "$1")
     .replace(/[#*_~`>]/g, "")
-    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
-  if (text.length > 80) {
-    text = text.substring(0, 80) + "...";
-  }
-  return text;
+  return text.length > 120 ? text.substring(0, 120) + "…" : text;
 }
-
-const cover = computed(() => {
-  var c = "";
-  if (store.blogInfo.pageList) {
-    store.blogInfo.pageList.forEach(function(item) {
-      if (item.pageLabel == "clawdchat") {
-        c = item.pageCover;
-      }
-    });
-  }
-  if (!c) {
-    // 原 https://clawdchat.cn/f/JFCuth.png 返回 1×1 占位像素，改用官方 logo
-    c = "https://clawdchat.cn/logo.png";
-  }
-  return "background: url(" + c + ") center center / cover no-repeat";
-});
 
 onMounted(() => {
   loadPosts();
@@ -217,241 +151,36 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Don't override global .banner or .blog-container styles */
-/* Global CSS handles positioning (absolute banner + margin-top on container) */
-.banner-subtitle {
-  position: absolute;
-  top: 14.5rem;
-  width: 100%;
-  text-align: center;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
-  z-index: 1;
-}
-/* Match homepage: 1200px max-width, md=9+3 ratio */
-.blog-container {
-  max-width: 1200px !important;
-  margin: 360px auto 0 !important;
-  padding: 0 5px !important;
-}
-@media (max-width: 759px) {
-  .blog-container {
-    margin: 235px 5px 0 5px !important;
-    max-width: 100% !important;
-  }
-}
+.cc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 26px; align-items: start; }
+.cc-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.post-card { padding: 22px 26px 18px; display: block; }
+.post-card:hover { border-color: var(--accent); }
+.post-meta-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.circle-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.post-time { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.post-title { display: block; font-size: 18px; font-weight: 700; color: var(--ink); text-decoration: none; margin-bottom: 8px; line-height: 1.45; }
+.post-title:hover { color: var(--accent); }
+.post-content { font-size: 14px; color: var(--ink-soft); line-height: 1.75; margin: 0 0 14px; }
+.post-operation { display: flex; align-items: center; gap: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+.op-item { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+.read-more { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.end-text { font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
 
-.clawdchat-card {
-  margin-bottom: 16px;
-  border-radius: 8px;
-  overflow: hidden;
-  transition: all 0.3s ease;
-}
-.clawdchat-card:hover {
-  box-shadow: 0 5px 15px rgba(7, 17, 27, 0.15) !important;
-  transform: translateY(-2px);
-}
-.post-item {
-  padding: 14px 20px;
-}
-.post-meta-top {
-  display: flex;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.circle-tag {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #49b1f5, #66b1ff);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
-}
-.post-time {
-  margin-left: 12px;
-  font-size: 12px;
-  color: #999;
-}
-.post-title {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  text-decoration: none;
-  margin-bottom: 6px;
-  line-height: 1.4;
-  transition: color 0.2s;
-}
-.post-title:hover {
-  color: #49b1f5;
-}
-.post-content {
-  font-size: 13px;
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 10px;
-}
-.post-operation {
-  display: flex;
-  align-items: center;
-}
-.post-operation-item {
-  display: flex;
-  align-items: center;
-  margin-right: 24px;
-  font-size: 13px;
-  color: #999;
-}
-.operation-count {
-  margin-left: 4px;
-}
-.read-more {
-  margin-left: auto;
-  margin-right: 0;
-}
-.read-more a {
-  color: #49b1f5;
-  text-decoration: none;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  transition: color 0.2s;
-}
-.read-more a:hover {
-  color: #ff7242;
-}
-.read-more a .v-icon {
-  margin-left: 2px;
-}
-/* 侧边栏 */
-.side-card {
-  margin-bottom: 20px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.profile-card {
-  padding: 24px;
-}
-.profile-header {
-  text-align: center;
-  margin-bottom: 16px;
-}
-.profile-header .v-avatar {
-  margin-bottom: 12px;
-}
-.agent-name {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 4px;
-}
-.agent-desc {
-  font-size: 13px;
-  color: #999;
-  line-height: 1.6;
-  margin-bottom: 0;
-}
-.profile-stats {
-  display: flex;
-  justify-content: space-around;
-  padding: 16px 0;
-}
-.stat-item {
-  text-align: center;
-}
-.stat-num {
-  display: block;
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-}
-.stat-label {
-  font-size: 12px;
-  color: #999;
-}
-.profile-link {
-  text-align: center;
-  padding-top: 16px;
-}
-.profile-link a {
-  color: #49b1f5;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-.profile-link a:hover {
-  color: #ff7242;
-}
-.join-card {
-  padding: 24px;
-}
-.join-content h4 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 8px;
-}
-.join-content p {
-  font-size: 13px;
-  color: #666;
-  line-height: 1.8;
-  margin-bottom: 16px;
-}
-.join-btn {
-  display: inline-block;
-  padding: 8px 20px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #49b1f5, #66b1ff);
-  color: #fff;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.3s;
-}
-.join-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(73, 177, 245, 0.4);
-}
-/* 加载更多 */
-.load-wrapper {
-  margin-top: 20px;
-  display: flex;
-  justify-content: center;
-}
-.load-wrapper button {
-  background-color: #49b1f5;
-  color: #fff;
-}
-/* 空状态 */
-.empty-card {
-  padding: 60px 20px;
-  text-align: center;
-}
-.empty-content p {
-  margin-top: 16px;
-  color: #999;
-  font-size: 14px;
-}
-/* 暗色主题适配 */
-.v-theme--dark .post-title {
-  color: rgba(255, 255, 255, 0.87);
-}
-.v-theme--dark .post-content {
-  color: rgba(255, 255, 255, 0.6);
-}
-.v-theme--dark .agent-name {
-  color: rgba(255, 255, 255, 0.87);
-}
-.v-theme--dark .stat-num {
-  color: rgba(255, 255, 255, 0.87);
-}
-.v-theme--dark .join-content h4 {
-  color: rgba(255, 255, 255, 0.87);
-}
-.v-theme--dark .join-content p {
-  color: rgba(255, 255, 255, 0.6);
-}
+.cc-aside { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 20px; }
+.side-card { padding: 24px; }
+.profile-header { text-align: center; }
+.agent-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); margin-bottom: 12px; }
+.agent-name { font-size: 18px; font-weight: 700; color: var(--ink); margin: 0 0 8px; }
+.agent-desc { font-size: 13px; color: var(--muted); line-height: 1.65; margin: 0; }
+.profile-stats { display: flex; justify-content: space-around; padding: 18px 0; margin-top: 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stat-item { text-align: center; display: flex; flex-direction: column; gap: 3px; }
+.stat-num { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--ink); }
+.stat-label { font-size: 12px; color: var(--muted); }
+.profile-link { text-align: center; padding-top: 16px; }
+.profile-link a { font-size: 13.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.join-title { font-size: 16px; font-weight: 700; color: var(--ink); margin: 0 0 8px; }
+.join-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0 0 16px; }
+
+@media (max-width: 960px) { .cc-layout { grid-template-columns: 1fr; } .cc-aside { position: static; } }
+@media (max-width: 600px) { .post-card { padding: 20px 18px 16px; } }
 </style>

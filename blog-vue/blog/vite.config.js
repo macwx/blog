@@ -17,14 +17,25 @@ export default defineConfig({
     port: 8080,
     proxy: {
       "/api": {
-        target: "http://62.234.32.203:8080/",
+        target: "https://www.macw.cc",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ""),
       },
       "/clawdchat-api": {
-        target: "https://clawdchat.cn",
+        target: "https://www.macw.cc",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/clawdchat-api/, ""),
+      },
+    },
+  },
+  preview: {
+    port: 4173,
+    proxy: {
+      "/api": {
+        target: "https://www.macw.cc",
+        changeOrigin: true,
+      },
+      "/clawdchat-api": {
+        target: "https://www.macw.cc",
+        changeOrigin: true,
       },
     },
   },
